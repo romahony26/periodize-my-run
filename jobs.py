@@ -63,7 +63,7 @@ def _store_week(monday, st, pl, final, c, today):
                 continue      # a day already run keeps the session it was run against: rewriting it afterwards changes what the run is scored on
             con.execute("INSERT INTO plan(date,type,label,miles,steps,strength,note,source,adjust) VALUES(?,?,?,?,?,?,?,'auto',NULL) "
                         "ON CONFLICT(date) DO UPDATE SET type=excluded.type,label=excluded.label,miles=excluded.miles,steps=excluded.steps,"
-                        "strength=excluded.strength,note=excluded.note,source='auto',adjust=NULL",
+                        "strength=excluded.strength,note=excluded.note,source='auto',adjust=NULL WHERE plan.source IS NOT 'manual'",      # a day the athlete set by hand stays
                         (d["date"].isoformat(), d["type"], d["label"], d["miles"], json.dumps(d["steps"]) if d["steps"] else None, d["strength"], d["note"]))
 
 
@@ -286,7 +286,7 @@ def reshuffle(today=None):
         for jx in range((today - mon).days, 7):
             e = mon + dt.timedelta(days=jx)
             q = plan.get(e)
-            if q and q["type"] == "Easy" and q["source"] != "moved" and e.weekday() not in (c.get("blocked_days") or []) and e.weekday() not in (c.get("maybe_days") or []) \
+            if q and q["type"] == "Easy" and q["source"] not in ("moved", "manual") and e.weekday() not in (c.get("blocked_days") or []) and e.weekday() not in (c.get("maybe_days") or []) \
                     and not is_hard(e - dt.timedelta(days=1)) and not is_hard(e + dt.timedelta(days=1)) and not any(a <= e <= b for a, b in off):
                 target = e
                 break

@@ -3,6 +3,10 @@
 Every version of Periodize, newest first. Each entry says what was added, changed, removed or fixed.
 The app's Change log page is drawn from this file.
 
+## 2.10.5-beta.3 - 2026-11-29
+### Added
+- A day set by hand stays as it is: the weekly replan, the daily refresh of later weeks and the moving of missed sessions leave it alone. It is still sent to the watch and still adjusted for readiness on the day.
+
 ## 2.10.5-beta.2 - 2026-11-28
 ### Changed
 - A train-through race is warm-up and race only, with no cool-down. When it falls on the long-run day, half of the long run's miles go back on the week's easy days, so no easy day turns into a second long run.
