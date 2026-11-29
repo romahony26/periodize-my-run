@@ -3,6 +3,13 @@
 Every version of Periodize, newest first. Each entry says what was added, changed, removed or fixed.
 The app's Change log page is drawn from this file.
 
+## 2.10.5-beta.4 - 2026-11-29
+### Added
+- Routine weeks. When two of the last three weeks had two or more fewer runs than the days you run, and time away, illness or injury does not explain it, the plan stops asking for sessions: an easy run on every running day, of even length, with the week's miles held at your best recent week. It goes back to normal training once two weeks in a row are run at your usual frequency. Principle 125.
+
+### Fixed
+- A browser test assumed today's session always draws as blocks; a single easy block draws nothing, so it failed on days with a plain long run.
+
 ## 2.10.5-beta.3 - 2026-11-29
 ### Added
 - A day set by hand stays as it is: the weekly replan, the daily refresh of later weeks and the moving of missed sessions leave it alone. It is still sent to the watch and still adjusted for readiness on the day.

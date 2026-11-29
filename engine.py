@@ -149,6 +149,11 @@ def hr_levels(hrmax):
 
 
 # ---------------------------------------------------------------- weekly plan
+def break_usual(wk):
+    """The athlete's usual week: the mean of the three biggest in the window."""
+    return mean(sorted(wk, reverse=True)[:3]) or 0.0
+
+
 def break_return(wk):
     """Coming back from an unplanned break? Returns (target miles, explanation) or None.
 
@@ -177,6 +182,29 @@ def break_return(wk):
     return ((0.5 if first else 0.75) * usual,
             f"Return week {back + 1} of {span} after {brk} light weeks: about {'half' if first else 'three quarters'} of your usual volume, all easy. "
             "Fitness fades during a break, so the paces have been eased too.")
+
+
+ROUTINE_SHORT = 2       # a week with this many fewer runs than the athlete's usual days is a lapse in routine
+ROUTINE_RUN_SHARE = 1.5 # in a routine week the longest run is at most this many times the other runs
+
+
+def routine_lapse(st, c):
+    """Has running become irregular? Two of the last three weeks with at least two fewer runs than the days the athlete runs, not
+    explained by time away, illness or injury. Then the plan rebuilds the habit first: easy runs on every running day, no sessions,
+    until two weeks in a row have been run at the usual frequency. Exercise habits form through frequent, consistent repetition
+    (Lally and colleagues 2010; Kaushal and Rhodes 2015), and when training stops feeling manageable the advice is to take out
+    intensity before anything else (Meeusen and colleagues 2013). Returns the weeks that fell short, or None. [P]"""
+    days = int(c.get("run_days") or 0)
+    if days < 4:
+        return None
+    statuses = st.get("statuses") or []
+
+    def off(w):
+        start = w["start"] if isinstance(w["start"], dt.date) else dt.date.fromisoformat(str(w["start"]))
+        return sum(1 for i in range(7) if _away({"date": start + dt.timedelta(days=i)}, statuses) or _unwell({"date": start + dt.timedelta(days=i)}, statuses))
+
+    short = [w for w in st["weeks"][-3:] if w.get("runs", days) <= days - ROUTINE_SHORT and off(w) < 3]
+    return short if len(short) >= 2 else None
 
 
 PURPOSE = {
@@ -369,6 +397,12 @@ def _plan(st, c, L, races):
     elif comeback:
         mode = "return"
         why.append(comeback[1])
+    elif routine_lapse(st, c):
+        lapse = routine_lapse(st, c)
+        mode = "routine"
+        why.append(f"Routine week: {len(lapse)} of the last three weeks had {' and '.join(str(w['runs']) for w in lapse)} runs against your usual "
+                   f"{c['run_days']} days. The habit comes first: an easy run on every running day and no sessions, until two weeks in a row are "
+                   "run at your usual frequency. Getting out the door matters more than any single run. [P]")
     elif prior3 > 8 and wk[-1] < 0.5 * prior3 and not st.get("last_away") and not raced_last:
         mode = "return"
         why.append(f"Return week: last week was well below your recent level ({dist(half(wk[-1]), c['units'])} against {dist(half(prior3), c['units'])}). "
@@ -437,6 +471,8 @@ def _plan(st, c, L, races):
                        "set it back to 0% if injuries or illness start to show.")
     else:
         target = {"down": 0.75 * (mean(wk[-full:]) if full else ref), "recover": 0.70 * ref, "return": comeback[0] if comeback else 0.80 * prior3,
+                  # one change at a time: running more often is the change, so the volume holds at the best recent week (at least 3 miles a run) [P]
+                  "routine": max(min(break_usual(wk), max(wk[-3:] or [0])), min(break_usual(wk), 3 * int(c["run_days"]))),
                   "postrace": min(0.5 * ref, 25), "tuneup": (0.90 if short_tuneup else 0.75) * ref,
                   "taper": ((0.80 if wtr == 3 else 0.65 if gtype in ("marathon", "ultra", "half") else 0.70) - (L.get("taper_shift") or 0.0)) * max(ref, 0.9 * max(wk[-6:] or [0])),
                   "race": 0.4 * ref}[mode]
@@ -518,6 +554,9 @@ def _plan(st, c, L, races):
             mp_long = max(min(mp_long, lr - 4), 0)
         if st["longest_30d"] * 1.10 < lr_cap and lr >= safe - 0.25 and mode == "build":
             why.append(f"Long run limited to 10% beyond your longest run of the last 30 days ({dist(half(st['longest_30d']), c['units'])}).")
+    elif mode == "routine":
+        # the runs are even: no day is big enough to put off, and the long run is only a little longer than the rest [P]
+        lr = min(ROUTINE_RUN_SHARE * target / max(n, 1), safe, lr_cap)
     else:
         lr = min(0.30 * target, {"recover": 12, "postrace": 8}.get(mode, safe), lr_cap)
     lr = half(lr)
@@ -638,9 +677,9 @@ def _plan(st, c, L, races):
     # ---- assemble ----
     week = {i: {"type": "Rest", "label": "Rest", "miles": 0, "steps": None} for i in range(7)}
     week[Ld] = {"type": "Long", "label": long_day[0], "steps": long_day[1], "miles": long_day[2]}
-    if key1 is not None:
+    if key1 is not None and mode != "routine":
         week[key1] = {"type": "Key" if key1_day[0] != "Easy" else "Easy", "label": key1_day[0], "steps": key1_day[1], "miles": key1_day[2]}
-    slots = list(easy_slots)
+    slots = list(easy_slots) + ([key1] if key1 is not None and mode == "routine" else [])
     if two_keys:
         if key2_day:
             week[key2] = {"type": "Key", "label": key2_day[0], "steps": key2_day[1], "miles": key2_day[2]}
@@ -684,7 +723,7 @@ def _plan(st, c, L, races):
     for s in slots:
         if each <= 0:
             continue
-        st_ = [("d", each, "easy")] + ([("strides", 6)] if s == strides_day and mode not in ("recover", "postrace", "return") else [])
+        st_ = [("d", each, "easy")] + ([("strides", 6)] if s == strides_day and mode not in ("recover", "postrace", "return", "routine") else [])
         week[s] = {"type": "Easy", "label": "Easy + strides" if len(st_) > 1 else "Easy", "steps": st_, "miles": each}
 
     # most of the week is easy: when the sessions already put more than a quarter of the miles above easy, the long run is all easy [P]
@@ -740,7 +779,7 @@ def _plan(st, c, L, races):
     for j in c.get("blocked_days") or []:        # a race week's fixed layout (sharpener, shakeout) must not use a day the athlete cannot run
         if 0 <= j <= 6 and week[j]["type"] != "Race" and week[j]["miles"]:
             week[j] = {"type": "Rest", "label": "Rest", "steps": None, "miles": 0, "note": ""}
-    if maybe and mode in ("build", "down", "tuneup", "return") and not this_races_bc:
+    if maybe and mode in ("build", "down", "tuneup", "return", "routine") and not this_races_bc:
         # a day the athlete may or may not be free gets an optional easy run on top of the week: the target is met without it, and skipping it costs nothing
         extra = MAYBE_RUN_MILES        # a short run: the extra stays small
         for j in maybe:

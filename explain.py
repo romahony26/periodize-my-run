@@ -63,7 +63,8 @@ def build(c, prof, races, L, today=None):
     # ---- this week
     if s:
         names = {"build": "a building week", "down": "a down week", "taper": "a taper week", "race": "race week", "tuneup": "a tune-up race week",
-                 "postrace": "a recovery week after a race", "recover": "a recovery week", "return": "a return week after a break"}
+                 "postrace": "a recovery week after a race", "recover": "a recovery week", "return": "a return week after a break",
+                 "routine": "a routine week: easy runs on every running day"}
         add("This week", f"{names.get(s['mode'], s['mode']).capitalize()}: {engine.dist(s['total'], c['units'])}.",
             " ".join(s["why"]) or "Nothing unusual this week.",
             "Warning signs: " + ("; ".join(s["flags"]) if s["flags"] else "none this week") + ". "

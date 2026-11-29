@@ -710,6 +710,15 @@ two or a missed log from a missed day. [P]
     of the last seven bedtimes it starts 30 minutes earlier tonight and steps 15 minutes earlier each night until it reaches that time.
     The step sizes are this project's choice; no trial tests them in distance runners. Shown for the next three mornings.
 
+125. **When running becomes irregular, the habit comes back before the sessions.** [P] Exercise habits form through frequent,
+    consistent repetition in a stable context, and a missed day early on matters less than keeping the pattern going (Lally and
+    colleagues, 2010; Kaushal and Rhodes, 2015). When training stops feeling manageable, the consensus advice is to take out intensity
+    before anything else (Meeusen and colleagues, 2013). So when two of the last three weeks have two or more fewer runs
+    than the days you run (not explained by time away, illness or injury), the plan becomes a routine week: an easy run on every running
+    day, no sessions, runs of even length (the longest at most 1.5 times the others) and the volume held at your best recent week,
+    because running more often is the change. It ends when two weeks in a row are run at your usual frequency. The two-run threshold
+    and the two-week exit are this project's choice.
+
 ## Known gaps: where Periodize My Run does not yet follow the evidence
 
 
@@ -807,8 +816,10 @@ on a detail.
 - Jones A (2025). Road running age standards. Public domain (CC0).
 - Jones AM (2024). The fourth dimension: physiological resilience as an independent determinant of endurance exercise performance. *J Physiol* 602:4113–4128.
 - Joyner MJ, Coyle EF (2008). Endurance exercise performance: the physiology of champions. *J Physiol* 586:35–44.
+- Kaushal N, Rhodes RE (2015). Exercise habit formation in new gym members: a longitudinal study. *J Behav Med* 38:652–663.
 - Knechtle B, Rosemann T, Knechtle P, Lepers R (2010). Predictor variables for a 100-km race time in male ultra-marathoners. *Percept Mot Skills* 111:681–693.
 - Küster M and colleagues (2013). Consumption of analgesics before a marathon and the incidence of cardiovascular, gastrointestinal and renal problems. *BMJ Open*.
+- Lally P, van Jaarsveld CHM, Potts HWW, Wardle J (2010). How are habits formed: modelling habit formation in the real world. *Eur J Soc Psychol* 40:998–1009.
 - Lee A, Galvez JC (2012). Jet lag in athletes. *Sports Health* 4:211–216. *Record confirmed.*
 - Leota J and colleagues (2025). Dose-response relationship between evening exercise and sleep. *Nat Commun*. *Abstract read.*
 - Lipman GS and colleagues (2017). Ibuprofen versus placebo effect on acute kidney injury in ultramarathons: a randomised controlled trial. *Emerg Med J* 34:637–642.
