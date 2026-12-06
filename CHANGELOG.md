@@ -3,6 +3,11 @@
 Every version of Periodize, newest first. Each entry says what was added, changed, removed or fixed.
 The app's Change log page is drawn from this file.
 
+## 2.10.5-beta.6 - 2026-12-06
+### Fixed
+- The watch could fill up with workouts ("exceeded workouts"). Two pushes to Garmin at the same time (the app's own and a second process) each sent a workout for the same days, and only one of each was recorded; the others were never removed. Only one push now runs at a time on the machine, across processes as well as threads: a second one is skipped.
+- Every push now also clears out of the Garmin workout library any workout the app made that the plan no longer knows about, before and after sending, so a stray left by a crash or a timeout is gone by the next push instead of piling up. Only workouts named "PZ ..." are touched: your own workouts are never deleted.
+
 ## 2.10.5-beta.5 - 2026-12-06
 ### Added
 - Easy day length in Settings. Auto shares the week's remaining miles across the easy days, as before; a set length (4 to 10 mi) makes every easy day that long, and the week's total follows from it. Race, taper and recovery weeks still set their own easy runs. The week's reasons say when the total comes out above or below the miles worked out for it.

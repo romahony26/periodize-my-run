@@ -4,9 +4,11 @@ Each planned run becomes a structured workout scheduled on its date. A day is
 only re-sent when its content changes (a replan, a moved session, or today's
 pace adjustment). Only workouts this app created are ever deleted.
 """
+import contextlib
 import datetime as dt
 import hashlib
 import json
+import os
 
 import db
 import engine
@@ -111,7 +113,7 @@ def workout(day, tp, c, slow=0.0):
         text += f" Easy running: the watch alerts if heart rate leaves {lo}-{hi} bpm. Slow down when it climbs."
     if day.get("note"):
         text += " " + day["note"]
-    return {"workoutName": f"PZ {day['label']} {engine.dist(day['miles'], c['units'])}"[:60], "description": text[:1000], "sportType": RUNNING,
+    return {"workoutName": f"{PREFIX}{day['label']} {engine.dist(day['miles'], c['units'])}"[:60], "description": text[:1000], "sportType": RUNNING,
             "estimatedDurationInSecs": int(secs), "workoutSegments": [{"segmentOrder": 1, "sportType": RUNNING, "workoutSteps": steps}]}
 
 
@@ -129,7 +131,7 @@ def strength_workout(name):
     step = {"type": "ExecutableStepDTO", "stepOrder": 1, "stepType": {"stepTypeId": 3, "stepTypeKey": "interval", "displayOrder": 3},
             "endCondition": {"conditionTypeId": 1, "conditionTypeKey": "lap.button", "displayOrder": 1, "displayable": True},
             "targetType": NO_TARGET, "description": STRENGTH[name][:200]}
-    return {"workoutName": f"PZ {name}", "description": STRENGTH[name], "sportType": STRENGTH_SPORT, "estimatedDurationInSecs": 1500,
+    return {"workoutName": f"{PREFIX}{name}", "description": STRENGTH[name], "sportType": STRENGTH_SPORT, "estimatedDurationInSecs": 1500,
             "workoutSegments": [{"segmentOrder": 1, "sportType": STRENGTH_SPORT, "workoutSteps": [step]}]}
 
 
@@ -278,7 +280,97 @@ def tidy_past(dry_run=False, limit=TIDY_PER_RUN):
     return n
 
 
+PREFIX = "PZ "         # every workout this app makes is named with this, so its own can be told from the athlete's
+SWEEP_PER_RUN = 60     # stray workouts deleted in one run; the rest go on the next run
+
+
+def known_ids():
+    """Every Garmin workout id the plan holds (runs and strength), as text."""
+    return {str(x) for r in db.rows("SELECT garmin_id, strength_id FROM plan") for x in (r["garmin_id"], r["strength_id"]) if x and x != GONE}
+
+
+def library():
+    """Every workout in the Garmin workout library (paged), or None if it could not be read."""
+    g, out = garmin.client(), []
+    while True:
+        page = garmin.call(f"read workout library from {len(out)}", g.get_workouts, len(out), 100)
+        if not isinstance(page, list):
+            return None
+        out += page
+        if len(page) < 100 or len(out) > 5000:
+            return out
+
+
+def sweep_strays(limit=SWEEP_PER_RUN):
+    """Delete workouts this app made that the plan no longer knows about. Two pushes at once, a crash between upload and record, or a
+    timeout can leave one behind; nothing else would ever remove it, and a library that only grows ends with the watch refusing new
+    workouts. Only workouts named with PREFIX are touched: the athlete's own workouts are never deleted. Returns how many were removed."""
+    try:
+        lib = library()
+    except garmin.GaveUp:
+        raise
+    except Exception as e:
+        log.warning("Could not read the Garmin workout library to tidy it (%s)", type(e).__name__)
+        return 0
+    if lib is None:
+        log.warning("The Garmin workout library came back in an unexpected shape; not tidying it")
+        return 0
+    known = known_ids()
+    strays = [w for w in lib if isinstance(w, dict) and str(w.get("workoutName") or "").startswith(PREFIX)
+              and w.get("workoutId") is not None and str(w["workoutId"]) not in known]
+    n = 0
+    for w in strays[:limit]:
+        try:
+            garmin.call(f"delete stray workout {w['workoutId']}", garmin.client().delete_workout, w["workoutId"])
+            n += 1
+        except garmin.GaveUp:
+            raise
+        except Exception as e:
+            if _already_gone(e):
+                n += 1
+            else:
+                log.warning("Could not remove the stray workout %s (%s); trying again next time", w["workoutId"], type(e).__name__)
+    if n:
+        log.info("Garmin library: removed %d workout(s) the plan no longer knows about", n)
+    return n
+
+
+@contextlib.contextmanager
+def _push_lock():
+    """Only one push to Garmin at a time on this machine, across processes as well as threads: two at once each send a workout for the
+    same day and only one is recorded, so the other is left on the watch. Yields False when another push holds the lock."""
+    os.makedirs(db.HOME, exist_ok=True)
+    f = open(os.path.join(db.HOME, "push.lock"), "a+")     # noqa: SIM115 - held open for the lock's lifetime
+    try:
+        try:
+            import fcntl
+            fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except ImportError:                                 # Windows
+            import msvcrt
+            msvcrt.locking(f.fileno(), msvcrt.LK_NBLCK, 1)
+        got = True
+    except OSError:
+        got = False
+    try:
+        yield got
+    finally:
+        f.close()                                           # closing the file lets go of the lock
+
+
 def sync_calendar(c, dry_run=False):
+    if dry_run:
+        return _sync_calendar(c, True)
+    with _push_lock() as got:
+        if not got:
+            log.warning("Garmin calendar: another push is running; this one is skipped so no workout is sent twice")
+            return (0, 0, 0)
+        sweep_strays()
+        out = _sync_calendar(c, False)
+        sweep_strays()
+        return out
+
+
+def _sync_calendar(c, dry_run=False):
     """Make Garmin match the plan for the next `push_days` days, holding at most MAX_HELD workouts (the nearest days win).
     Workouts for days already gone are taken off first. Returns (sent, removed, unchanged)."""
     today = dt.date.today()
