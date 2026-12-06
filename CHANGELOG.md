@@ -3,6 +3,10 @@
 Every version of Periodize, newest first. Each entry says what was added, changed, removed or fixed.
 The app's Change log page is drawn from this file.
 
+## 2.10.5-beta.7 - 2026-12-06
+### Fixed
+- The interface had grown past its size limit with the two new settings. The repeated spacing on help lines is now one style rule, and the new settings' wording is shorter; nothing looks different.
+
 ## 2.10.5-beta.6 - 2026-12-06
 ### Fixed
 - The watch could fill up with workouts ("exceeded workouts"). Two pushes to Garmin at the same time (the app's own and a second process) each sent a workout for the same days, and only one of each was recorded; the others were never removed. Only one push now runs at a time on the machine, across processes as well as threads: a second one is skipped.

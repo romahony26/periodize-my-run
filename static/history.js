@@ -87,7 +87,7 @@ function dayModal(){
       ${r.training_effect?`<div class="stat"><div class="v num">${(+r.training_effect).toFixed(1)}</div><div class="k">Garmin training effect${r.garmin_load?' · load '+r.garmin_load:''}</div></div>`:''}
       ${r.climb_m!=null?`<div class="stat"><div class="v num">${r.climb_m} m</div><div class="k">Climb</div></div>`:''}
       ${r.drift!=null?`<div class="stat"><div class="v num ${r.drift<=5?'green':'amber'}">${r.drift}%</div><div class="k">Aerobic drift, second half against first</div></div>`:''}</div>
-      ${r.treadmill?'<p class="xs mute" style="margin:6px 0 0">Treadmill run: distance and pace are the watch’s guess, so this run is scored on heart rate and left out of pace trends.</p>':''}
+      ${r.treadmill?'<p class="xs mute hint">Treadmill run: distance and pace are the watch’s guess, so this run is scored on heart rate and left out of pace trends.</p>':''}
       <div class="grid" style="margin-top:6px;gap:16px"><div style="grid-column:span ${r.track.length>4&&!S.map_tiles?8:12};min-width:0">${(tip=>lineChart(r.series,1,'var(--brand)','Pace',pf,true,tip)+lineChart(r.series,2,'var(--race)','Heart rate',v=>Math.round(v)+' bpm',false,tip))(s=>fmt(s[0])+' in: '+(s[1]?pf(s[1]):'stopped')+(s[2]?', '+s[2]+' bpm':''))}
         ${r.series.length<3?'<p class="small mute">No second-by-second detail is stored for this run.</p>':''}</div>
       ${r.track.length>4?(S.map_tiles?`<div style="grid-column:span 12;min-width:0">${realMap(r.track)}</div>`:`<div style="grid-column:span 4;min-width:0;padding-top:10px">${route(r.track)}</div>`):''}</div>
@@ -108,7 +108,7 @@ function trendModal(){if(!TRV)return '';const t=TR&&TR[TRV];
     const tip=s=>{const r=t.rows.find(x=>dayNum(x.date)===s[0]);return nice(r.date)+': '+fv(r.v)+(r.mi?` (${U()==='mi'?r.mi+' mi':Math.round(r.mi*KM)+' km'} run)`:'')};
     return lineChart(ser,1,'var(--brand)',t.title,fv,TRV==='durability',tip)})();
   return `<div class="ov" id="tov"><div class="modal" style="width:min(680px,100%)" role="dialog" aria-modal="true" aria-labelledby="tmt"><p class="eyebrow"><span id="tmt">${E(t?t.title:'Trend')}</span> ${t?dirTag(t.dir,t.window):''}<button class="ghost" id="trex" style="margin-left:auto" aria-label="Close">Close</button></p>
-    ${body}${t?`<p class="small" style="margin:10px 0 0">${E(t.text)}</p>${t.change!=null&&TRV!=='steps'?`<p class="xs mute" style="margin:6px 0 0">Change over ${E(t.window)}: <b class="num">${t.change>0?'+':''}${t.change}${TRV==='speed'?'%':TRV==='base'?' points':' points of drift'}</b></p>`:''}`:''}</div></div>`}
+    ${body}${t?`<p class="small" style="margin:10px 0 0">${E(t.text)}</p>${t.change!=null&&TRV!=='steps'?`<p class="xs mute hint">Change over ${E(t.window)}: <b class="num">${t.change>0?'+':''}${t.change}${TRV==='speed'?'%':TRV==='base'?' points':' points of drift'}</b></p>`:''}`:''}</div></div>`}
 function accuracyCard(){const A=TR&&TR.races;
   if(!A)return TR?'':`<div class="card c12 loading" id="acccard"><p class="eyebrow">How accurate are the predictions?</p>${skel(3)}</div>`;
   const lean=Math.abs(A.bias)<1?'They are about right on average.':A.bias>0?`On average they are <b>${A.bias}% slower</b> than you actually ran: on the cautious side.`:`On average they are <b>${Math.abs(A.bias)}% faster</b> than you actually ran: on the optimistic side.`;

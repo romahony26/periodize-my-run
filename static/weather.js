@@ -35,7 +35,7 @@ function wxCharts(w){
   const heat=anyHeat?wxChart(r,Object.assign({title:'Heat cost to your pace',unit:'% slower',kind:'bar',min:2,cols:[[3,'var(--amber)','Slower for the heat']],
     tip:x=>`${hh(x[0])} · ${x[3]===null?'too hot for hard running':(x[3]||0)+'% slower'} (${Math.round(x[1])}°C)`},Object.assign({},common,{}))):'';
   const tab=`<details style="margin-top:8px"><summary class="xs mute" style="cursor:pointer">Hourly figures</summary><table class="xs" style="margin-top:6px"><tr><th>Hour</th><th class="r">Air °C</th><th class="r">Slower %</th><th class="r">Rain mm</th><th class="r">Chance %</th></tr>${r.map(x=>`<tr><td>${hh(x[0])}${x[0]===w.hour?' ★':''}</td><td class="r num">${x[1]}</td><td class="r num">${x[3]===null?'too hot':x[3]}</td><td class="r num">${x[4]??''}</td><td class="r num">${x[5]??''}</td></tr>`).join('')}</table></details>`;
-  return t+rain+heat+`<p class="xs mute" style="margin:6px 0 0">The vertical line marks the best hour${common.win?'; the tinted band is your running window':''}. ${anyHeat?'':'No hour of the day costs any pace for heat. '}Daylight hours only.</p>`+tab}
+  return t+rain+heat+`<p class="xs mute hint">The vertical line marks the best hour${common.win?'; the tinted band is your running window':''}. ${anyHeat?'':'No hour of the day costs any pace for heat. '}Daylight hours only.</p>`+tab}
 function metWarn(m,day){
   /* Met Éireann's warnings as issued (wording, level, times and area are not changed), with the credit its licence requires.
      One line each; the full text opens on a tap. */
@@ -44,7 +44,7 @@ function metWarn(m,day){
   const col=e=>/^Red/.test(e)?'red':/^Orange/.test(e)?'amber':'';
   const items=(m.days&&m.days[day])||[];
   const attr=`<p class="xs mute" style="margin:4px 0 0">${E(m.attribution[0])} · www.met.ie · CC BY 4.0 · full notice under How it works</p>`;
-  if(m.stale)return `<div class="metwarn"><p class="xs mute" style="margin:6px 0 0"><b>Met Éireann warnings</b> could not be refreshed in the last three hours, so none is shown. Check <a href="https://www.met.ie/warnings" target="_blank" rel="noopener noreferrer">www.met.ie/warnings</a>.</p>${attr}</div>`;
+  if(m.stale)return `<div class="metwarn"><p class="xs mute hint"><b>Met Éireann warnings</b> could not be refreshed in the last three hours, so none is shown. Check <a href="https://www.met.ie/warnings" target="_blank" rel="noopener noreferrer">www.met.ie/warnings</a>.</p>${attr}</div>`;
   if(!m.county)return '';
   return `<div class="metwarn"><p class="lab2" style="margin:8px 0 0">Met Éireann · ${E(m.county)}</p>`+
     (items.length?items.map(w=>`<details style="margin:4px 0 0"><summary class="small" style="cursor:pointer"><b class="${col(w.event)}">${E(w.event)}</b> · ${E(w.severity)} · ${E(when(w.onset))} to ${E(when(w.expires))}</summary>

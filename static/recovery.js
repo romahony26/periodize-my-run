@@ -27,7 +27,7 @@ function recView(){
     <details style="margin-top:8px"><summary class="xs" style="cursor:pointer">Shown for context only</summary>
       <table style="margin-top:6px">${n.deep_min!=null?`<tr><td>Deep sleep</td><td class="r num">${n.deep_min} min</td></tr><tr><td>REM sleep</td><td class="r num">${n.rem_min} min</td></tr>`:''}
       ${n.bb_gain!=null?`<tr><td>Body Battery gained</td><td class="r num">+${n.bb_gain}</td></tr>`:''}${n.sleep_stress!=null?`<tr><td>Stress asleep</td><td class="r num">${n.sleep_stress}</td></tr>`:''}</table>
-      <p class="xs mute" style="margin:6px 0 0">Sleep stages from a wrist watch are only moderately accurate against a sleep laboratory, and Body Battery and the stress score have no independent validation. They never change your plan.</p></details>
+      <p class="xs mute hint">Sleep stages from a wrist watch are only moderately accurate against a sleep laboratory, and Body Battery and the stress score have no independent validation. They never change your plan.</p></details>
     `:`<p class="small mute">No sleep recorded for last night yet. It appears when your watch syncs.</p>`}</div>
   <div class="card" id="recweek"><p class="eyebrow">Sleep this week</p>
     ${wk.avg_h!=null?`<div class="big num ${wk.short_h>=3?'amber':'green'}">${wk.avg_h} h</div><p class="small mute" style="margin:2px 0 8px">average of the last ${wk.nights} nights</p>
@@ -55,7 +55,7 @@ function recView(){
     <div id="dowgrid" style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;text-align:center">${R.pattern.map(p=>`<div class="mute xs">${p.d}</div>`).join('')}
       ${R.pattern.map(p=>`<div class="num" title="Average sleep">${p.sleep_h==null?'—':p.sleep_h+' h'}</div>`).join('')}
       ${R.pattern.map(p=>`<div class="num mute" title="Average HRV">${p.hrv??'—'}</div>`).join('')}</div>
-    <p class="xs mute" style="margin:6px 0 0">Top row: average sleep. Bottom row: average overnight HRV.</p>
+    <p class="xs mute hint">Top row: average sleep. Bottom row: average overnight HRV.</p>
     <p class="xs mute" style="margin:8px 0 0">A dip on the same morning each week is usually a habit: a late night, or alcohol, which lowers overnight HRV in a dose-dependent way even in people who train (Pietilä and colleagues, 2018). The app does not ask about either.</p></div>
   <div class="card" id="recown"><p class="eyebrow">Your own patterns</p>
     ${lr?`<p class="small" style="margin:0 0 8px"><b>Late hard runs:</b> ${lr.n} nights followed a hard run ending within 4 hours of sleep. You slept <b class="num">${lr.late_h} h</b> on those, <b class="num">${lr.other_h} h</b> on the others (${lr.diff_min>0?'+':'−'}${Math.abs(lr.diff_min)} min).</p>`:''}
