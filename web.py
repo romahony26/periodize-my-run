@@ -63,6 +63,37 @@ from log import log, scrub, setup
 HERE = os.path.dirname(os.path.abspath(__file__))
 app = Flask(__name__, static_folder=os.path.join(HERE, "static"))
 mimetypes.add_type("application/manifest+json", ".webmanifest")
+MIN_DIR = os.path.join(HERE, "static", "min")
+
+
+def _shrunk():
+    """Scripts with a shrunk copy in static/min made from the source as it is now (tools/minify.py). A copy whose source has changed
+    since is never sent: the readable file goes instead, so the page always runs the code in static/."""
+    try:
+        with open(os.path.join(MIN_DIR, "manifest.json")) as f:
+            man = json.load(f)
+        out = set()
+        for name, h in man.items():
+            src = os.path.join(HERE, "static", name)
+            if re.fullmatch(r"[a-z]+\.js", name) and os.path.isfile(src) and os.path.isfile(os.path.join(MIN_DIR, name)):
+                with open(src, "rb") as s:
+                    if hashlib.sha256(s.read()).hexdigest() == h:
+                        out.add(name)
+        return out
+    except (OSError, ValueError, AttributeError):
+        return set()
+
+
+SHRUNK = _shrunk()
+
+
+def _static(filename):
+    if filename in SHRUNK:
+        return send_from_directory(MIN_DIR, filename)
+    return app.send_static_file(filename)
+
+
+app.view_functions["static"] = _static
 app.config["MAX_CONTENT_LENGTH"] = 512 * 1024   # no request to this app needs to be larger
 
 

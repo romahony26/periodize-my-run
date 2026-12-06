@@ -47,15 +47,19 @@ function authView(kind){
   $('#go').onclick=go;$('#pw').onkeydown=e=>{if(e.key==='Enter')go()};
 }
 
+/* Screens only some visits need (Fitness, Recovery, first-run setup) load the first time they are shown, so the first load is smaller. */
+const LAZY={you:['fitness','youView'],rec:['recovery','recView'],wizard:['wizard','wizard']}, LZ={};
+function need(f){return LZ[f]||(LZ[f]=new Promise((ok,no)=>{const s=document.createElement('script');s.src='/static/'+f+'.js';s.onload=ok;s.onerror=()=>{delete LZ[f];s.remove();no()};document.head.append(s)}))}
+function lazy(k){const z=LAZY[k];if(!z||typeof window[z[1]]==='function')return false;need(z[0]).then(render,()=>toast('Could not load this screen. Check the connection and try again.','err'));return true}
 function render(){
   if(!S)return;CH={};CHN=0;
   {const v=$('#ver');if(v&&S.version){v.hidden=false;v.textContent='v'+S.version;v.classList.toggle('beta',S.version.includes('-beta'));v.title='You are running version '+S.version+(S.version.includes('-beta')?' (a beta). ':'. ')+'Click for the change log.';
     v.onclick=e=>{e.preventDefault();if(!S.setup_done||!S.setup_seen)return;view='changes';loadChanges();render();scrollTo({top:0})}}}
-  if(!S.setup_done||!S.setup_seen){$('#nav').innerHTML='';$('#sync').innerHTML='';if($('#tabbar'))$('#tabbar').innerHTML='';if(S.setup_done&&!S.setup_seen)wiz.step=6;return wizard()}
+  if(!S.setup_done||!S.setup_seen){$('#nav').innerHTML='';$('#sync').innerHTML='';if($('#tabbar'))$('#tabbar').innerHTML='';if(S.setup_done&&!S.setup_seen)wiz.step=6;if(lazy('wizard')){$('#main').innerHTML='<div class="card">'+skel(4)+'</div>';return}return wizard()}
   const T={plan:'Plan',rec:'Recovery',hist:'History',you:'Fitness',races:'Races & status',settings:'Settings',about:'How it works',changes:'Change log',log:'Log'};
   $('#nav').innerHTML=Object.keys(T).map(v=>`<button class="${v===view?'on':''}${['about','changes','log'].includes(v)?' minor':''}" data-v="${v}">${T[v]}</button>`).join('');
   {const on=$('#nav button.on');if(on&&on.scrollIntoView)on.scrollIntoView({inline:'center',block:'nearest'})}
-  const go=v=>{MORE=false;DIRTY=false;view=v;if(view==='log')loadLogs();if(view==='about')loadAbout();if(view==='changes')loadChanges();if(view==='hist')loadHist();if(view==='rec')loadRec();if(view==='you')loadTrends();render();scrollTo({top:0})};
+  const go=v=>{MORE=false;DIRTY=false;view=v;if(view==='log')loadLogs();if(view==='about')loadAbout();if(view==='changes')loadChanges();if(view==='hist')loadHist();if(view==='rec')need('recovery').then(()=>loadRec(),()=>{});if(view==='you')loadTrends();render();scrollTo({top:0})};
   $$('#nav button').forEach(b=>b.onclick=()=>go(b.dataset.v));
   {const ic={rec:'<path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a6.7 6.7 0 0 0 10.5 10.5z"/>',plan:'<rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',hist:'<path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1L3.5 8.5"/><path d="M3.5 4v4.5H8M12 8v4.5l3 2"/>',you:'<path d="M3 12h4l2.5-6 4 12 2.5-6H21"/>',races:'<path d="M5 21V4M5 5h13l-2.5 4L18 13H5"/>',settings:'<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2.2"/><circle cx="8" cy="17" r="2.2"/>',more:'<circle cx="5.5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="18.5" cy="12" r="1.4"/>'};
    const tb=[['plan','Plan'],['rec','Recovery'],['hist','History'],['you','Fitness'],['settings','Settings'],['more','More']], inMore=['races','about','changes','log'].includes(view);
@@ -71,7 +75,9 @@ function render(){
   else if(S.sync_age_h!=null&&S.sync_age_h>=12&&S.setup_done)h+=`<div class="alert" role="status">Your watch last synced ${S.sync_age_h<48?Math.round(S.sync_age_h)+' hours':Math.round(S.sync_age_h/24)+' days'} ago, so recovery and the newest runs are not in today's plan yet. ${j.error?'':'It retries every hour; press Sync to try now.'}</div>`;
   const skew=S.server_now?Math.round((Date.parse(S.server_now)-Date.now())/60000):0;
   if(Math.abs(skew)>=5)h+=`<div class="alert" role="status">The computer running Periodize and this device disagree about the time by ${Math.abs(skew)} minutes (the computer's clock is ${skew>0?'ahead':'behind'}), so sync times can look wrong. Set that computer's clock to keep itself right.</div>`;
-  $('#main').innerHTML=h+({plan:planView,rec:recView,hist:histView,you:youView,races:racesView,settings:settingsView,about:aboutView,changes:changesView,log:logView}[view])()+(MORE?moreSheet():'');
+  if(lazy(view)){$('#main').innerHTML=h+'<div class="card">'+skel(4)+'</div>';return}
+  $('#main').innerHTML=h+({plan:planView,rec:()=>recView(),hist:histView,you:()=>youView(),races:racesView,settings:settingsView,about:aboutView,changes:changesView,log:logView}[view])()+(MORE?moreSheet():'');
   polish();bind();bindCharts();
+  if(!LZ.pre){LZ.pre=1;(window.requestIdleCallback||setTimeout)(()=>['fitness','recovery'].forEach(f=>need(f).catch(()=>{})))}
 }
 

@@ -3,6 +3,12 @@
 Every version of Periodize, newest first. Each entry says what was added, changed, removed or fixed.
 The app's Change log page is drawn from this file.
 
+## 2.10.5-beta.8 - 2026-12-06
+### Changed
+- The page downloads about a quarter less on first load (about 62 KB as sent, was 81 KB). Fitness, Recovery and the setup screens load the first time they are needed; Fitness and Recovery are fetched quietly once the Plan is showing, so their tabs still open at once.
+- Scripts are sent shrunk (tools/minify.py, esbuild): same code, shorter local names, no spacing. The readable files in static/ stay the source; a shrunk copy is sent only while it was made from the source as it is now, and the checks fail if one is out of date.
+- The size test measures what a browser actually receives (compressed): under 75 KB on first load and 90 KB for everything, in place of 230 KB of files as written.
+
 ## 2.10.5-beta.7 - 2026-12-06
 ### Fixed
 - The interface had grown past its size limit with the two new settings. The repeated spacing on help lines is now one style rule, and the new settings' wording is shorter; nothing looks different.
