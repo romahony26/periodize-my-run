@@ -77,7 +77,7 @@ app.session_interface = Cookies()
 app.config.update(SESSION_COOKIE_SAMESITE="Strict", SESSION_COOKIE_HTTPONLY=True)
 SETTINGS = ["units", "long_day", "run_days", "strength", "run_time", "push_enabled", "push_days", "easy_target", "daily_adjust", "readiness_response",
             "hrmax", "peak_miles_override", "weekly_increase", "volume_boost", "detail_weeks", "blocked_days", "maybe_days", "notify_url", "weeks_ahead",
-            "aero_test", "aero_test_weeks", "aero_runs", "aero_format", "forecast_completion", "week_start", "apply_learned"]
+            "aero_test", "aero_test_weeks", "aero_runs", "aero_format", "forecast_completion", "week_start", "apply_learned", "easy_run_miles", "routine_weeks"]
 
 
 def _is_num(v, lo, hi):
@@ -98,6 +98,7 @@ VALID = {
     "hrmax": lambda v: v is None or _is_num(v, 120, 230), "peak_miles_override": lambda v: v is None or _is_num(v, 10, 150),
     "weekly_increase": lambda v: _is_num(v, 0, 0.2), "volume_boost": lambda v: _is_num(v, 0, 0.15), "detail_weeks": lambda v: _is_int(v, 4, 104), "weeks_ahead": lambda v: _is_int(v, 1, 16),
     "forecast_completion": lambda v: v is None or _is_num(v, 0.5, 1),
+    "easy_run_miles": lambda v: v is None or _is_num(v, 3, 12), "routine_weeks": lambda v: isinstance(v, bool),
     "blocked_days": lambda v: isinstance(v, list) and len(v) <= 6 and len(set(map(str, v))) == len(v) and all(_is_int(x, 0, 6) for x in v),
     "maybe_days": lambda v: isinstance(v, list) and len(v) <= 6 and len(set(map(str, v))) == len(v) and all(_is_int(x, 0, 6) for x in v),
     "notify_url": lambda v: v is None or (isinstance(v, str) and len(v) <= 500),

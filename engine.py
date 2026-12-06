@@ -397,7 +397,7 @@ def _plan(st, c, L, races):
     elif comeback:
         mode = "return"
         why.append(comeback[1])
-    elif routine_lapse(st, c):
+    elif c.get("routine_weeks", True) and routine_lapse(st, c):
         lapse = routine_lapse(st, c)
         mode = "routine"
         why.append(f"Routine week: {len(lapse)} of the last three weeks had {' and '.join(str(w['runs']) for w in lapse)} runs against your usual "
@@ -716,9 +716,19 @@ def _plan(st, c, L, races):
         # day turns into a second long run in a week that already has a race and a session [C]
         planned += (race_on_long["miles"] + 2 - week[Ld]["miles"]) / 2
     rem = max(target - planned, 0)
-    while len(slots) > 1 and rem / len(slots) < c["min_easy_run_miles"]:
-        slots.pop()
-    each = min(half(rem / len(slots)), c["max_easy_run_miles"]) if slots else 0
+    fixed = c.get("easy_run_miles")
+    if fixed and mode not in ("race", "taper", "recover", "postrace"):
+        # the athlete's own easy-day length: every easy day is that long and the week's total follows from it. Their choice, not the
+        # research's: the week can come out above or below the miles worked out for it, and the reasons say by how much
+        each = half(fixed) if slots else 0
+        total_fixed = planned + each * len(slots)
+        if slots and abs(total_fixed - target) >= 1:
+            why.append(f"Easy days are {dist(each, c['units'])} each (your setting), so the week is {dist(half(total_fixed), c['units'])} "
+                       f"against the {dist(half(target), c['units'])} worked out for it.")
+    else:
+        while len(slots) > 1 and rem / len(slots) < c["min_easy_run_miles"]:
+            slots.pop()
+        each = min(half(rem / len(slots)), c["max_easy_run_miles"]) if slots else 0
     strides_day = slots[0] if slots else None
     for s in slots:
         if each <= 0:

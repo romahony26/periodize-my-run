@@ -3,6 +3,11 @@
 Every version of Periodize, newest first. Each entry says what was added, changed, removed or fixed.
 The app's Change log page is drawn from this file.
 
+## 2.10.5-beta.5 - 2026-12-06
+### Added
+- Easy day length in Settings. Auto shares the week's remaining miles across the easy days, as before; a set length (4 to 10 mi) makes every easy day that long, and the week's total follows from it. Race, taper and recovery weeks still set their own easy runs. The week's reasons say when the total comes out above or below the miles worked out for it.
+- Routine weeks can be turned off in Settings. Off, a run of short weeks no longer switches the plan to all-easy weeks: training goes on as normal.
+
 ## 2.10.5-beta.4 - 2026-11-29
 ### Added
 - Routine weeks. When two of the last three weeks had two or more fewer runs than the days you run, and time away, illness or injury does not explain it, the plan stops asking for sessions: an easy run on every running day, of even length, with the week's miles held at your best recent week. It goes back to normal training once two weeks in a row are run at your usual frequency. Principle 125.
