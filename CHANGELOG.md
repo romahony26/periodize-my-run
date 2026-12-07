@@ -3,6 +3,10 @@
 Every version of Periodize, newest first. Each entry says what was added, changed, removed or fixed.
 The app's Change log page is drawn from this file.
 
+## 2.10.5-beta.11 - 2026-12-07
+### Fixed
+- Test runs on a development computer could write their made-up athlete into that computer's real data folder and use its real key: a test file that loaded an app module before the test setup pointed the app at ~/.periodize-my-run. Every test file now loads the test setup first, the setup refuses to run if anything already points at the real folder or key, and check.sh and the deploy tool give every run a throwaway data folder. Nothing reached Garmin: that copy had no Garmin login.
+
 ## 2.10.5-beta.10 - 2026-12-07
 ### Added
 - "Does your walking help your fitness?" on Fitness (Now). Your history in 4-week blocks: resting heart rate, easy pace at a fixed heart rate (hill- and heat-adjusted, from each run's totals so every year is measured alike) and the watch's VO2max, each set against the steps you walked outside runs in the 4 weeks before, with running miles, the time of year, slow change over the years and your watch held level. A link is named only when its whole likely range is on one side of zero; it shows association in your own history, not cause. Principle 126; three references, each checked against the published record.

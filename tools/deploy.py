@@ -19,6 +19,8 @@ import json
 import os
 import re
 import shlex
+import tempfile
+import shutil
 import subprocess
 import sys
 import tarfile
@@ -79,7 +81,9 @@ def preflight(version, quick_tests=True):
     done.append("ruff is clean")
     if quick_tests and "-beta" in version:          # a beta: ruff and a few fast tests
         for t in BETA_TESTS:
-            r = run([py, "-W", "ignore", "-m", "unittest", f"tests.{t}"], env={**os.environ, "PYTHONPATH": f"{APP}:{APP}/tests"})
+            tmp = tempfile.mkdtemp(prefix="periodize-deploy-")      # a throwaway data folder and key: never the real ~/.periodize-my-run
+            r = run([py, "-W", "ignore", "-m", "unittest", f"tests.{t}"], env={**os.environ, "PYTHONPATH": f"{APP}:{APP}/tests", "PERIODIZE_HOME": tmp})
+            shutil.rmtree(tmp, ignore_errors=True)
             if r.returncode:
                 raise Stop(f"{t} failed:\n" + "\n".join(r.stderr.splitlines()[-12:]))
         done.append(f"{len(BETA_TESTS)} fast test files pass (a beta; production runs the full check)")
