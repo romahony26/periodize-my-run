@@ -719,6 +719,17 @@ two or a missed log from a missed day. [P]
     because running more often is the change. It ends when two weeks in a row are run at your usual frequency. The two-run threshold
     and the two-week exit are this project's choice.
 
+126. **Whether walking helps is measured on your own history.** [R] (*limited*: the trials were in inactive adults) Walking more
+    raises aerobic capacity and lowers resting heart rate in people who were inactive (Murtagh and colleagues, 2015; Hanson and Jones,
+    2015), and more daily steps go with lower mortality up to about 8,000 to 10,000 a day (Paluch and colleagues, 2022). For someone
+    who already runs most days the added stimulus is small, because walking is far easier than easy running, so the app checks it in
+    your data rather than assuming it. Your history is cut into 4-week blocks; resting heart rate, easy pace at a fixed heart rate (hill-
+    and heat-adjusted) and the watch's VO2max in each block are set against the steps you walked outside runs in the 4 weeks before,
+    with running miles, the time of year, slow change over the years and the watch you wore held level. Neighbouring blocks are alike,
+    so the uncertainty is widened for that, and a link is named only when its whole likely range is on one side of zero. It shows
+    association in one person's history, not cause. Runs with no step count of their own are counted at your usual cadence, so their
+    steps are not taken for walking. The block length, the 2,000-step unit and the controls are this project's choice.
+
 ## Known gaps: where Periodize My Run does not yet follow the evidence
 
 
@@ -757,6 +768,7 @@ on a detail.
 - Bangsbo J and colleagues (2009). Reduced volume and increased training intensity elevate muscle Na+-K+ pump α2-subunit expression as well as short- and long-term work capacity in humans. *J Appl Physiol*. *Record confirmed.*
 - Afonseca LA, Watanabe RN, Duarte M (2022). A worldwide comparison of long-distance running training in 2019 and 2020: associated effects of the COVID-19 pandemic. *PeerJ* 10:e13192. Data: figshare 10.6084/m9.figshare.16620238, CC BY 4.0. *Dataset description read; analysis is this project's own.*
 - Cunha LA and colleagues (2023). The impact of sleep interventions on athletic performance: a systematic review. *Sports Med Open*. *Record confirmed.*
+- Hanson S, Jones A (2015). Is there evidence that walking groups have health benefits? A systematic review and meta-analysis. *Br J Sports Med* 49:710–715. *Record confirmed.*
 - Keogh A, Smyth B, Caulfield B, Lawlor A, Berndsen J, Doherty C (2019). Prediction equations for marathon performance: a systematic review. *Int J Sports Physiol Perform* 14:1159–1169. *Abstract read.*
 - Lövdal SS, den Hartigh RJR, Azzopardi G (2021). Injury prediction in competitive runners with machine learning. *Int J Sports Physiol Perform* 16:1522–1531. Data: DataverseNL doi:10.34894/UWU9PV, CC0. *Dataset record and README read; analysis is this project's own; volume and pages from memory.*
 - Banister EW (1991). Modeling elite athletic performance. In: *Physiological Testing of Elite Athletes*. Human Kinetics. *From memory; a book chapter.*
@@ -775,8 +787,10 @@ on a detail.
 - Desai P, Jungmalm J, Börjesson M, Karlsson J, Grau S (2021). Recreational runners with a history of injury are twice as likely to sustain a running-related injury as runners with no history of injury: a 1-year prospective cohort study. *J Orthop Sports Phys Ther* 51:144–150. *Abstract read.*
 - Derman W, Badenhorst M, Eken M, Gomez-Ezeiza J, Fitzpatrick J, Gleeson M, Kunorozva L, Mjosund K, Mountjoy M, Sewry N, Schwellnus M (2022). Risk factors associated with acute respiratory illnesses in athletes: a systematic review by a subgroup of the IOC consensus on "acute respiratory illness in the athlete". *Br J Sports Med* 56:639–650. *Abstract read.*
 - Mishra T and colleagues (2020). Pre-symptomatic detection of COVID-19 from smartwatch data. *Nat Biomed Eng* 4:1208–1220.
+- Murtagh EM, Nichols L, Mohammed MA, Holder R, Nevill AM, Murphy MH (2015). The effect of walking on risk factors for cardiovascular disease: an updated systematic review and meta-analysis of randomised control trials. *Prev Med* 72:34–43. *Record confirmed.*
 - Nedelec M and colleagues (2018). The variability of sleep among elite athletes. *Sports Med Open*. *Record confirmed.*
 - Nuuttila OP and colleagues (2024). Monitoring fatigue state with heart rate-based and subjective methods during intensified training in recreational runners. *Eur J Sport Sci*. *Record confirmed.*
+- Paluch AE and colleagues (2022). Daily steps and all-cause mortality: a meta-analysis of 15 international cohorts. *Lancet Public Health* 7:e219–e228. *Record confirmed.*
 - Pietilä J and colleagues (2018). Acute effect of alcohol intake on cardiovascular autonomic regulation during the first hours of sleep in a large real-world sample of Finnish employees: observational study. *JMIR Ment Health* 5:e23.
 - Rentería LI and colleagues (2024). Early detection of COVID-19 in female athletes using wearable technology. *Sports Health*. *Record confirmed.*
 - Schyvens AM and colleagues (2025). A performance validation of six commercial wrist-worn wearable sleep-tracking devices for sleep stage scoring compared to polysomnography. *Sleep Adv*. *Record confirmed.*

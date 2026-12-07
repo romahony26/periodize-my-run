@@ -44,6 +44,7 @@ import garmin
 import calfile
 import heat
 import coros
+import walking
 import watch
 import aerobic
 import jobs
@@ -1321,6 +1322,14 @@ PROJECT = {"url": "https://github.com/romahony26/periodize-my-run",
 _TRENDS = {"key": None, "data": None}
 
 
+def _walking(today):
+    try:
+        return walking.summary(today)
+    except Exception as e:          # a card that cannot be worked out must not take the Fitness page down with it
+        log.warning("Walking and fitness could not be worked out (%s)", type(e).__name__)
+        return None
+
+
 @app.get("/api/trends")
 def trends_view():
     """Speed, endurance base, durability, steps and recovery over time, each with its direction. Cached until the next sync."""
@@ -1333,7 +1342,7 @@ def trends_view():
             return jsonify(error="Not enough data yet."), 404
         hist = trends.history(_c, L, today)
         _TRENDS["data"] = {"speed": trends.speed(c, hist), "base": trends.base(hist), "durability": trends.durability(today),
-                           "steps": trends.steps(today), "recovery": trends.recovery(today),
+                           "steps": trends.steps(today), "recovery": trends.recovery(today), "walking": _walking(today),
                            "predictions": trends.prediction_change(_c, hist, trends.all_distances()),
                            "races": trends.race_check(_c, L, today)}
         _TRENDS["key"] = key
@@ -1599,6 +1608,8 @@ def about():
             "Everyday walking is training load the plan does not schedule, so the app tracks it. It takes your daily step count from Garmin and subtracts the steps of your runs.",
             "If the last 7 days average more than one standard deviation above your own normal, that counts as a warning sign for the weekly plan.",
             "Steps are not added to your running miles: walking loads the body differently from running.",
+            "A run with no step count of its own (older records have none) is counted at your usual running cadence, so its steps are not taken for walking.",
+            "Does your walking help? Your history is cut into 4-week blocks, and resting heart rate, easy pace at a fixed heart rate and the watch's VO2max in each block are set against the steps you walked outside runs in the 4 weeks before, with running miles, the time of year, slow change over the years and your watch held level. A link is named only when its whole likely range is on one side of zero (Murtagh and colleagues, 2015; Hanson and Jones, 2015; Paluch and colleagues, 2022). It shows association in your own history, not cause.",
         ]),
         ("Freshness and weekly trend on the calendar", [
             "Freshness is one number for how recovered you are this morning. 100 means everything is at your normal or better; it never goes below 35. Each marker is read over the window the research supports.",

@@ -3,6 +3,14 @@
 Every version of Periodize, newest first. Each entry says what was added, changed, removed or fixed.
 The app's Change log page is drawn from this file.
 
+## 2.10.5-beta.10 - 2026-12-07
+### Added
+- "Does your walking help your fitness?" on Fitness (Now). Your history in 4-week blocks: resting heart rate, easy pace at a fixed heart rate (hill- and heat-adjusted, from each run's totals so every year is measured alike) and the watch's VO2max, each set against the steps you walked outside runs in the 4 weeks before, with running miles, the time of year, slow change over the years and your watch held level. A link is named only when its whole likely range is on one side of zero; it shows association in your own history, not cause. Principle 126; three references, each checked against the published record.
+
+### Fixed
+- Steps outside your runs counted the steps of any run with no step count of its own as walking. Older records have none (every run before 2026 here, and some since), which inflated the normal for walking and could raise a false "on your feet more than usual" warning. Such a run is now counted at your usual running cadence, learned from the runs that have a count.
+- Three browser tests failed every Monday (no day of the week run yet); a test picked a hidden note on another Fitness section; the Garmin push tests now start with an empty send log.
+
 ## 2.10.5-beta.9 - 2026-12-07
 ### Fixed
 - Moving a day in the current week, after its Monday review, made the hourly refresh swap the two days back and forth on every run: the move was replayed onto days that already held it. Each flip sent both days to the watch as new workouts, which filled it ("exceeded workouts"). A refresh now replays a move only onto days it has just rewritten; days it keeps (a reviewed week, a day already run, a day set by hand, and any day paired with one of those by a move) are left as they are.

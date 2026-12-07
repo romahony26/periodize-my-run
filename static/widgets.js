@@ -3,7 +3,7 @@
    and (on a phone) today's session comes before the goal. Done on the drawn page so every card keeps its own code. */
 let FTAB=(()=>{try{return localStorage.getItem('ftab')||'now'}catch(e){return 'now'}})();
 const FSECS=[['now','Now'],['progress','Progress'],['pred','Predictions'],['records','Records']];
-const FMAP=[['Threshold pace','now'],['Race-specific endurance','now'],['Steps outside','now'],['Fitness, fatigue','now'],['Aerobic drift','now'],['Recovery trends','now'],['When you run','now'],
+const FMAP=[['Threshold pace','now'],['Race-specific endurance','now'],['Steps outside','now'],['Does your walking','now'],['Fitness, fatigue','now'],['Aerobic drift','now'],['Recovery trends','now'],['When you run','now'],
   ['Is it working','progress'],['Plan scorecard','progress'],['Plan against actual','progress'],['Last eight weeks','progress'],['Paces now','progress'],
   ['On track','now'],['What each marathon','pred'],['Three ways to estimate','pred'],['Is the gap closing','pred'],['Race predictor','pred'],['How accurate','pred'],['VO2max','pred'],
   ['Race results','records'],['Personal bests','records'],['Your history','records'],['Your limits','records']];

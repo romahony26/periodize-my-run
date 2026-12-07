@@ -9,6 +9,7 @@ function youView(){
     ${Object.entries(f.endurance_parts).map(([k,v])=>`<div class="xs mute" style="margin-top:8px">${E(k)} · ${Math.round(v*100)}%</div><div class="bar"><i style="width:${Math.round(v*100)}%"></i></div>`).join('')}</div>
   <div class="card"><p class="eyebrow" style="display:flex;align-items:center">Steps outside your runs ${trendBtn('steps')}</p>${TR&&TR.steps?dirTag(TR.steps.dir,TR.steps.window):''}${st?`<div class="big num">${st.week.toLocaleString()}</div><p class="small mute">a day over the last 7 days. Your normal is ${st.normal.toLocaleString()}${st.yesterday!=null?`; yesterday ${st.yesterday.toLocaleString()}`:''}. About ${U()==='mi'?st.miles_week+' mi':Math.round(st.miles_week*KM)+' km'} of walking a week that the plan does not schedule.</p>
     <div class="bar"><i style="width:${Math.min(100,Math.round(50*st.week/Math.max(st.normal,1)))}%"></i></div><p class="xs mute hint">Unusually heavy days and weeks ease your training. See How it works.</p>`:'<p class="small mute">Builds up once a few weeks of step counts are in.</p>'}</div>
+  ${walkCard()}
   ${S.aerobic?(a=>`<div class="card c12"><p class="eyebrow">Is it working? Pace at the same heart rate</p>
     <div class="grid" style="gap:22px"><div style="grid-column:span 7;min-width:0"><table><tr><th>Month</th>${a.monthly.stages.map(x=>`<th class="r">${x} bpm</th>`).join('')}</tr>
       ${a.monthly.rows.map(r=>`<tr><td>${new Date(r.month+'-15').toLocaleDateString(undefined,{month:'short',year:'numeric'})}</td>${r.cells.map(c=>`<td class="r num">${c.pace?`<b>${c.pace}</b>`:'<span class="mute">—</span>'}</td>`).join('')}</tr>`).join('')}
@@ -89,3 +90,12 @@ function trackCard(g){const fc=g.forecast;return `<div class="card c12" id="trac
     ${fc?`<div><div class="xs mute">Forecast for race day</div><div class="big num">${fc.time}</div>${fc.range?`<div class="xs mute num">${fc.range[0]} to ${fc.range[1]}</div>`:''}</div>`:''}
     <div><div class="xs mute">If you raced today</div><div class="big num">${g.now}</div></div></div>
   <p class="small" style="margin:12px 0 0">${fc&&fc.gap?`The forecast is <b class="num">${fc.gap[1]}</b> ${fc.gap[0]==='behind'?'behind':'ahead of'} your goal. `:''}<a href="#" id="totrack">How this is estimated, and whether the gap is closing</a></p></div>`}
+
+/* Does walking help? Each marker against the steps walked outside runs in the 4 weeks before, from walking.py. */
+function walkCard(){const w=TR&&TR.walking;if(!w||!w.markers)return '';
+  const V={better:['green','Better with more walking'],worse:['amber','Worse with more walking'],unclear:['','No clear link'],'too little data':['','Not enough data yet']};
+  const row=m=>{const p=m.key==='pace',k=p&&U()!=='mi'?1/KM:1,u=p?(U()==='mi'?' s/mi':' s/km'):m.unit?' '+m.unit:'',
+      d=v=>`${Math.abs(+(v*k).toFixed(m.key==='rhr'||p?1:2))}${u} ${v<0?(p?'faster':'lower'):(p?'slower':'higher')}`,[c,t]=V[m.verdict]||['',m.verdict];
+    return `<div style="margin:10px 0 0"><b>${E(m.name)}</b> <span class="tag ${c}">${t}</span>${m.effect!=null?`<p class="small mute" style="margin:4px 0 0">${d(m.effect)} for each ${w.per.toLocaleString()} more steps a day (likely range ${d(m.lo)} to ${d(m.hi)}), from ${m.n} four-week blocks.</p>`:''}</div>`};
+  return `<div class="card" id="walkcard"><p class="eyebrow">Does your walking help your fitness?</p>${w.now!=null?`<p class="small">Over the last 4 weeks you walked <b class="num">${w.now.toLocaleString()}</b> steps a day outside your runs; your normal over ${w.years} years is ${w.normal.toLocaleString()}.</p>`:''}
+    ${w.markers.map(row).join('')}<p class="xs mute hint">Each marker is set against your walking in the 4 weeks before, with running miles, the time of year, age and your watch held level. This shows what has gone together in your own history, not proof of cause. In research, walking improves fitness most in people who were inactive; for a runner the gain is small.</p></div>`}

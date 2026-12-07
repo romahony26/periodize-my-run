@@ -96,10 +96,24 @@ def mean(xs):
     return sum(xs) / len(xs) if xs else None
 
 
+DEFAULT_CADENCE = 170       # steps a minute when the athlete has no run with a step count to learn it from
+
+
+def cadence():
+    """The athlete's usual running cadence (steps a minute), from the runs that have a step count."""
+    r = [x["c"] for x in db.rows("SELECT steps * 60.0 / timer_s c FROM activities WHERE sport='running' AND steps>0 AND timer_s>=600")
+         if 120 <= x["c"] <= 230]
+    return statistics.median(r) if len(r) >= 5 else DEFAULT_CADENCE
+
+
 def offrun_steps(start, end):
-    """{date: steps taken outside runs} for days that have a step count. Everyday walking is training load the plan does not schedule."""
-    run = {r["date"]: r["s"] or 0 for r in db.rows("SELECT date, SUM(steps) s FROM activities WHERE sport='running' AND date>=? AND date<? GROUP BY date",
-                                                   (start.isoformat(), end.isoformat()))}
+    """{date: steps taken outside runs} for days that have a step count. Everyday walking is training load the plan does not schedule.
+    A run with no step count of its own (older records have none) is counted at the athlete's usual cadence, so its steps are not
+    taken for walking."""
+    cad = cadence()
+    run = {}
+    for r in db.rows("SELECT date, steps, timer_s FROM activities WHERE sport='running' AND date>=? AND date<?", (start.isoformat(), end.isoformat())):
+        run[r["date"]] = run.get(r["date"], 0) + (r["steps"] if r["steps"] else (r["timer_s"] or 0) / 60 * cad)
     return {r["date"]: max(r["steps"] - run.get(r["date"], 0), 0)
             for r in db.rows("SELECT date, steps FROM daily WHERE steps IS NOT NULL AND date>=? AND date<?", (start.isoformat(), end.isoformat()))}
 
