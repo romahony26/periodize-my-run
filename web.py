@@ -562,6 +562,7 @@ def _days(c, today, L=None):
         a["n"] += 1
     usual = heat.run_hour(today) if c.get("heat_adjust") else None
     fc = heat.forecast(cached_only=True) if usual is not None else None
+    walked = assess.day_steps(start, today + dt.timedelta(days=1))
     out, d = [], start
     while d <= end:
         k = d.isoformat()
@@ -595,6 +596,8 @@ def _days(c, today, L=None):
             item["done"] = {"dist": engine.dist(round(a["m"] / assess.MI, 1), "mi") if c["units"] == "mi" else f"{a['m'] / 1000:.1f} km",
                             "pace": engine.pace(v, c["units"]) + "/" + c["units"] if v else "", "runs": a["n"], "id": a["id"], "weather": a["wx"],
                             "miles": round(a["m"] / assess.MI, 2)}
+        if k in walked:
+            item["walk"] = walked[k][0] - walked[k][1]      # steps outside runs; today's so far
         if d <= today:
             f = _fresh(d, c)
             if f:
@@ -1608,6 +1611,9 @@ def about():
             "Everyday walking is training load the plan does not schedule, so the app tracks it. It takes your daily step count from Garmin and subtracts the steps of your runs.",
             "If the last 7 days average more than one standard deviation above your own normal, that counts as a warning sign for the weekly plan.",
             "Steps are not added to your running miles: walking loads the body differently from running.",
+            "Where to see them: each day of your plan up to today shows its steps outside runs (👣, in thousands) and each week's heading the "
+            "average for the days that are over. The Fitness page charts the last 4 weeks day by day; its Trend button adds 8 weeks day by day and the last year week by week. "
+            "Walks you record as workouts count as walking.",
             "A run with no step count of its own (older records have none) is counted at your usual running cadence, so its steps are not taken for walking.",
             "Does your walking help? Your history is cut into 4-week blocks, and resting heart rate, easy pace at a fixed heart rate and the watch's VO2max in each block are set against the steps you walked outside runs in the 4 weeks before, with running miles, the time of year, slow change over the years and your watch held level. A link is named only when its whole likely range is on one side of zero (Murtagh and colleagues, 2015; Hanson and Jones, 2015; Paluch and colleagues, 2022). It shows association in your own history, not cause.",
         ]),

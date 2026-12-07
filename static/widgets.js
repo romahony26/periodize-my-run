@@ -44,6 +44,15 @@ function chart(title,rows,val,tip,label){
   const vs=rows.map(val), mn=Math.min(...vs), mx=Math.max(...vs), lo=mn-Math.max((mx-mn)*0.25,1);
   return `<p class="xs mute" style="margin:12px 0 0">${E(title)} <span class="mute">· hover or tap a bar</span></p><div class="chart" role="list">${rows.map(x=>`<div class="b" role="listitem" tabindex="0" data-tip="${E(tip(x))}" aria-label="${E(tip(x))}" style="height:${Math.max(6,Math.round(100*(val(x)-lo)/(mx-lo||1)))}%"></div>`).join('')}</div>
     <div class="xs mute" style="display:flex;justify-content:space-between"><span>${E(label(rows[0]))}</span><span>${E(label(rows[rows.length-1]))}</span></div>`}
+const kSteps=n=>(n/1000).toFixed(1)+'k';
+/* Steps a day as bars: walking (outside runs) solid, the runs' own steps faint on top, so it is plain which part counts as walking. */
+function stepBars(days,n){
+  const ds=(days||[]).slice(-n);if(ds.length<2)return '';
+  const mx=Math.max(...ds.map(d=>d.walk+d.run),1),W=1000/ds.length,H=60;
+  const bars=ds.map((d,i)=>{const hw=H*d.walk/mx,hr=H*d.run/mx,x=(i*W).toFixed(1),w=Math.max(W-3,1).toFixed(1),t=`${nice(d.date)}: ${d.walk.toLocaleString()} walking${d.run?`, ${d.run.toLocaleString()} running`:''}`;
+    return `<g><title>${E(t)}</title><rect x="${x}" y="${(H-hw).toFixed(1)}" width="${w}" height="${Math.max(hw,1).toFixed(1)}" rx="2" fill="var(--brand)"/>${d.run?`<rect x="${x}" y="${(H-hw-hr).toFixed(1)}" width="${w}" height="${hr.toFixed(1)}" rx="2" fill="var(--brand)" opacity=".25"/>`:''}</g>`}).join('');
+  return `<svg viewBox="0 0 1000 ${H}" preserveAspectRatio="none" style="width:100%;height:64px;margin-top:10px;display:block" role="img" aria-label="Steps a day over the last ${ds.length} days">${bars}</svg>
+    <div class="xs mute" style="display:flex;justify-content:space-between"><span>${nice(ds[0].date)}</span><span>solid: walking · faint: your runs</span><span>${nice(ds[ds.length-1].date)}</span></div>`}
 function stepList(text){return text?`<ul class="steps">${text.split('; ').map(x=>`<li>${E(x)}</li>`).join('')}</ul>`:''}
 
 

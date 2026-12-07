@@ -106,16 +106,21 @@ def cadence():
     return statistics.median(r) if len(r) >= 5 else DEFAULT_CADENCE
 
 
-def offrun_steps(start, end):
-    """{date: steps taken outside runs} for days that have a step count. Everyday walking is training load the plan does not schedule.
-    A run with no step count of its own (older records have none) is counted at the athlete's usual cadence, so its steps are not
-    taken for walking."""
+def day_steps(start, end):
+    """{date: (the day's steps, the steps of its runs)} for days that have a step count. A run with no step count of its own (older
+    records have none) is counted at the athlete's usual cadence. A run's steps can never be more than the day's."""
     cad = cadence()
     run = {}
     for r in db.rows("SELECT date, steps, timer_s FROM activities WHERE sport='running' AND date>=? AND date<?", (start.isoformat(), end.isoformat())):
         run[r["date"]] = run.get(r["date"], 0) + (r["steps"] if r["steps"] else (r["timer_s"] or 0) / 60 * cad)
-    return {r["date"]: max(r["steps"] - run.get(r["date"], 0), 0)
+    return {r["date"]: (r["steps"], min(round(run.get(r["date"], 0)), r["steps"]))
             for r in db.rows("SELECT date, steps FROM daily WHERE steps IS NOT NULL AND date>=? AND date<?", (start.isoformat(), end.isoformat()))}
+
+
+def offrun_steps(start, end):
+    """{date: steps taken outside runs} for days that have a step count. Everyday walking is training load the plan does not schedule;
+    walks recorded as workouts count as walking."""
+    return {d: t - r for d, (t, r) in day_steps(start, end).items()}
 
 
 def steps_summary(day, c):

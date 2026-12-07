@@ -103,10 +103,15 @@ def durability(today):
                     "(above 18 °C WBGT) are left out of the comparison. Hills raise it too."}
 
 
+STEP_WEEKS = 52       # a whole year, so the seasons show
+STEP_DAYS = 56
+
+
 def steps(today):
-    s = assess.offrun_steps(today - dt.timedelta(weeks=WEEKS, days=60), today)
+    s = assess.offrun_steps(today - dt.timedelta(weeks=STEP_WEEKS, days=60), today)
+    ds = assess.day_steps(today - dt.timedelta(days=STEP_DAYS - 1), today + dt.timedelta(days=1))
     rows = []
-    for k in range(WEEKS, -1, -1):
+    for k in range(STEP_WEEKS, -1, -1):
         end = _monday(today) - dt.timedelta(weeks=k) + dt.timedelta(days=7)
         vals = [s[d] for d in ((end - dt.timedelta(days=i)).isoformat() for i in range(1, 8)) if d in s]
         if len(vals) >= 4:
@@ -115,7 +120,8 @@ def steps(today):
     d = None
     if sp:
         d = "steady" if abs(sp["week"] - sp["base"]) < max(sp["sd"], 0.1 * sp["base"]) else ("higher" if sp["week"] > sp["base"] else "lower")
-    return {"kind": "steps", "title": "Steps outside your runs", "rows": rows, "window": "7 days against your normal",
+    days = [{"date": k, "walk": t - r, "run": r} for k, (t, r) in sorted(ds.items())]     # today's count is only so far
+    return {"kind": "steps", "title": "Steps outside your runs", "rows": rows, "days": days, "window": "7 days against your normal",
             "dir": d, "normal": round(sp["base"]) if sp else None,
             "text": "Average steps a day outside your runs, week by week. A week well above your normal adds load the plan does not "
                     "schedule; this compares the last 7 days with your 60-day normal."}

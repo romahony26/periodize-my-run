@@ -3,6 +3,11 @@
 Every version of Periodize, newest first. Each entry says what was added, changed, removed or fixed.
 The app's Change log page is drawn from this file.
 
+## 2.10.5-beta.12 - 2026-12-07
+### Added
+- Daily steps. Each day of the plan up to today shows its steps outside runs (👣, in thousands; today's so far), and each week's heading the average a day for the days that are over.
+- The Fitness page's steps card charts the last 4 weeks day by day: walking solid, the runs' own steps faint on top, so it is plain which part counts as walking. Its Trend button adds 8 weeks day by day and the last year week by week (was half a year).
+
 ## 2.10.5-beta.11 - 2026-12-07
 ### Fixed
 - Test runs on a development computer could write their made-up athlete into that computer's real data folder and use its real key: a test file that loaded an app module before the test setup pointed the app at ~/.periodize-my-run. Every test file now loads the test setup first, the setup refuses to run if anything already points at the real folder or key, and check.sh and the deploy tool give every run a throwaway data folder. Nothing reached Garmin: that copy had no Garmin login.

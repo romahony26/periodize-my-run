@@ -106,7 +106,7 @@ function trendModal(){if(!TRV)return '';const t=TR&&TR[TRV];
     const ser=t.rows.map(r=>[dayNum(r.date),r.v]);
     const fv=TRV==='speed'?secPace:TRV==='base'?v=>Math.round(v)+'%':TRV==='durability'?v=>v+'%':v=>Math.round(v).toLocaleString();
     const tip=s=>{const r=t.rows.find(x=>dayNum(x.date)===s[0]);return nice(r.date)+': '+fv(r.v)+(r.mi?` (${U()==='mi'?r.mi+' mi':Math.round(r.mi*KM)+' km'} run)`:'')};
-    return lineChart(ser,1,'var(--brand)',t.title,fv,TRV==='durability',tip)})();
+    return (TRV==='steps'&&t.days?`<p class="xs mute" style="margin:0">Each day, the last ${Math.min(t.days.length,56)} days</p>${stepBars(t.days,56)}<p class="xs mute" style="margin:14px 0 0">Week by week, the last year</p>`:'')+lineChart(ser,1,'var(--brand)',t.title,fv,TRV==='durability',tip)})();
   return `<div class="ov" id="tov"><div class="modal" style="width:min(680px,100%)" role="dialog" aria-modal="true" aria-labelledby="tmt"><p class="eyebrow"><span id="tmt">${E(t?t.title:'Trend')}</span> ${t?dirTag(t.dir,t.window):''}<button class="ghost" id="trex" style="margin-left:auto" aria-label="Close">Close</button></p>
     ${body}${t?`<p class="small" style="margin:10px 0 0">${E(t.text)}</p>${t.change!=null&&TRV!=='steps'?`<p class="xs mute hint">Change over ${E(t.window)}: <b class="num">${t.change>0?'+':''}${t.change}${TRV==='speed'?'%':TRV==='base'?' points':' points of drift'}</b></p>`:''}`:''}</div></div>`}
 function accuracyCard(){const A=TR&&TR.races;
