@@ -9,6 +9,7 @@ import datetime as dt
 import hashlib
 import json
 import os
+import time
 
 import db
 import engine
@@ -157,6 +158,29 @@ def _already_gone(e):
     return "404" in str(e) or "not found" in str(e).lower() or "NotFound" in type(e).__name__
 
 
+SEND_WINDOW_S = 86400
+MAX_SENDS_PER_DAY = 6      # the most times one day's workout is sent in 24 hours; a plan that keeps changing a day is a fault, not a plan
+MAX_SENDS = 80             # the most workouts sent in 24 hours: a full refresh of the watch (24) more than three times over
+
+
+def _send_allowed(date):
+    """May a workout for `date` be sent now? Every send is new on the watch, and a watch does not always drop the ones Garmin deletes, so
+    a fault that changes the plan back and forth must not be able to fill it. Over either limit the day keeps what it has on the watch
+    and is sent once the 24 hours have passed."""
+    now = time.time()
+    log_ = {d: [t for t in ts if now - t < SEND_WINDOW_S] for d, ts in (db.get("push_sends") or {}).items()}
+    log_ = {d: ts for d, ts in log_.items() if ts}
+    if len(log_.get(date, [])) >= MAX_SENDS_PER_DAY:
+        log.warning("Garmin calendar: %s has been sent %d times in 24 hours; holding it so the watch is not filled", date, MAX_SENDS_PER_DAY)
+        return False
+    if sum(map(len, log_.values())) >= MAX_SENDS:
+        log.warning("Garmin calendar: %d workouts sent in 24 hours; holding further changes so the watch is not filled", MAX_SENDS)
+        return False
+    log_.setdefault(date, []).append(now)
+    db.put("push_sends", log_)
+    return True
+
+
 def _upsert(date, w, old_id, old_hash, id_col, hash_col, dry_run, counts):
     """Make one calendar entry match `w` (None = nothing should be there). counts = [sent, removed, same]."""
     h = hashlib.sha256(json.dumps(w, sort_keys=True).encode()).hexdigest() if w else None
@@ -166,6 +190,8 @@ def _upsert(date, w, old_id, old_hash, id_col, hash_col, dry_run, counts):
     if dry_run:
         counts[0] += bool(w)
         return
+    if w and not _send_allowed(date):
+        return              # the day keeps its current workout; the hash still differs, so it is sent when allowed
     g = garmin.client()
     if old_id:
         try:

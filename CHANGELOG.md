@@ -3,6 +3,11 @@
 Every version of Periodize, newest first. Each entry says what was added, changed, removed or fixed.
 The app's Change log page is drawn from this file.
 
+## 2.10.5-beta.9 - 2026-12-07
+### Fixed
+- Moving a day in the current week, after its Monday review, made the hourly refresh swap the two days back and forth on every run: the move was replayed onto days that already held it. Each flip sent both days to the watch as new workouts, which filled it ("exceeded workouts"). A refresh now replays a move only onto days it has just rewritten; days it keeps (a reviewed week, a day already run, a day set by hand, and any day paired with one of those by a move) are left as they are.
+- A ceiling on what is sent to the watch, whatever the cause: one day's workout at most 6 times in 24 hours, and at most 80 workouts in 24 hours. Over it, the day keeps the workout already on the watch and is sent once the window passes. Removals are never held.
+
 ## 2.10.5-beta.8 - 2026-12-06
 ### Changed
 - The page downloads about a quarter less on first load (about 62 KB as sent, was 81 KB). Fitness, Recovery and the setup screens load the first time they are needed; Fitness and Recovery are fetched quietly once the Plan is showing, so their tabs still open at once.

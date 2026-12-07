@@ -47,7 +47,7 @@ def context():
     return c, prof, rs, profile.limits(prof, c, goal["miles"] if goal else None, goal["goal_time"] if goal else None) if prof else None
 
 
-def _store_week(monday, st, pl, final, c, today):
+def _store_week(monday, st, pl, final, c, today, keep=frozenset()):
     summary = {"mode": pl["mode"], "target": pl["target"], "total": pl["total"], "weeks_to_race": pl["weeks_to_race"], "why": pl["why"],
                "flags": st["flags"], "health": st["health"], "endurance": st["endurance"], "endurance_parts": st["endurance_parts"],
                "tp_why": st["tp_why"], "tp_raw": st["tp_raw"], "tp_prev": st["tp_prev"],
@@ -61,6 +61,8 @@ def _store_week(monday, st, pl, final, c, today):
         for d in days:
             if d["date"] < today or (d["date"] == today and ran_today):
                 continue      # a day already run keeps the session it was run against: rewriting it afterwards changes what the run is scored on
+            if d["date"].isoformat() in keep:
+                continue      # not rewritten this time (see kept_dates): a swap replayed onto it would be applied twice
             con.execute("INSERT INTO plan(date,type,label,miles,steps,strength,note,source,adjust) VALUES(?,?,?,?,?,?,?,'auto',NULL) "
                         "ON CONFLICT(date) DO UPDATE SET type=excluded.type,label=excluded.label,miles=excluded.miles,steps=excluded.steps,"
                         "strength=excluded.strength,note=excluded.note,source='auto',adjust=NULL WHERE plan.source IS NOT 'manual'",      # a day the athlete set by hand stays
@@ -79,11 +81,34 @@ def swap(a, b):
     return True
 
 
-def replay_moves(today):
-    """After a replan, put the athlete's own rearrangements back (those still in the future)."""
+def kept_dates(today, mon, rewrite_current):
+    """Days the replan leaves as they are: the current week once its review is done (unless forced), today once it has been run, and days
+    set by hand; then any day a move pairs with one of those, so both sides of a swap are either rewritten or kept together. A swap is
+    replayed only onto days written fresh: replayed onto a kept day it would be applied a second time, and every hourly refresh would flip
+    the two days back and forth, sending both to the watch again each time."""
+    keep = {r["date"] for r in db.rows("SELECT date FROM plan WHERE source='manual' AND date>=?", (today.isoformat(),))}
+    if not rewrite_current:
+        keep |= {(mon + dt.timedelta(days=i)).isoformat() for i in range(7)}
+    if sum(r["dist_m"] for r in db.rows("SELECT dist_m FROM activities WHERE sport='running' AND date=? AND dist_m>0", (today.isoformat(),))) >= 1609:
+        keep.add(today.isoformat())
+    moves = db.rows("SELECT a,b FROM moves WHERE a>=? AND b>=?", (today.isoformat(), today.isoformat()))
+    grew = True
+    while grew:
+        grew = False
+        for m in moves:
+            if (m["a"] in keep) != (m["b"] in keep):
+                keep |= {m["a"], m["b"]}
+                grew = True
+    return keep
+
+
+def replay_moves(today, keep=frozenset()):
+    """After a replan, put the athlete's own rearrangements back (those still in the future) onto the days written fresh. A move whose days
+    were kept is already in place."""
     db.run("DELETE FROM moves WHERE a<? OR b<?", (today.isoformat(), today.isoformat()))
     for m in db.rows("SELECT * FROM moves ORDER BY id"):
-        swap(m["a"], m["b"])
+        if m["a"] not in keep and m["b"] not in keep:
+            swap(m["a"], m["b"])
 
 
 def safe_url(url):
@@ -218,8 +243,10 @@ def replan(force=False):
     pl = engine.plan(st, c, L, rs)
     log_forecasts(rs, st, c, mon, today)
     cur = db.rows("SELECT final FROM weeks WHERE monday=?", (mon.isoformat(),))
-    if force or not cur or not cur[0]["final"]:
-        _store_week(mon, st, pl, True, c, today)
+    rewrite = bool(force or not cur or not cur[0]["final"])
+    keep = kept_dates(today, mon, rewrite)
+    if rewrite:
+        _store_week(mon, st, pl, True, c, today, keep)
         log.info("Week of %s planned from your data: %s week, %s, threshold %s/%s", mon, pl["mode"], engine.dist(pl["total"], c["units"]),
                  engine.pace(st["tp"], c["units"]), c["units"])
     # the following weeks are provisional: each assumes the one before goes to plan, and all are redone at every weekly review
@@ -227,7 +254,7 @@ def replan(force=False):
     for k in range(1, ahead + 1):
         st = engine.project(st, pl)
         pl = engine.plan(st, c, L, rs)
-        _store_week(mon + dt.timedelta(weeks=k), st, pl, False, c, today)
+        _store_week(mon + dt.timedelta(weeks=k), st, pl, False, c, today, keep)
         log.info("Week of %s planned provisionally: %s week, %s", mon + dt.timedelta(weeks=k), pl["mode"], engine.dist(pl["total"], c["units"]))
     season, n = [], 0                     # an outline of every week to the goal race, each assuming the one before goes to plan
     while pl.get("goal") and n < 60:
@@ -241,7 +268,7 @@ def replan(force=False):
     beyond = (mon + dt.timedelta(weeks=ahead + 1)).isoformat()
     db.run("DELETE FROM plan WHERE date>=? AND garmin_id IS NULL AND strength_id IS NULL", (beyond,))
     db.run("DELETE FROM weeks WHERE monday>=?", (beyond,))
-    replay_moves(today)
+    replay_moves(today, keep)
 
 
 def reshuffle(today=None):
