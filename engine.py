@@ -11,6 +11,7 @@ athlete's units. A day's session is a list of steps:
   ("max", metres)                    all out
 """
 import datetime as dt
+import json
 import re
 import statistics
 
@@ -1299,6 +1300,29 @@ def what_if_sleep(today, c):
 
 
 HRV_BASELINE_NIGHTS = 28       # HRV eases nothing until this many valid nights set the athlete's normal
+NAP_MIN, NAP_FULL = 20, 60     # minutes asleep in a nap that take one, and two, points off a short night (principle 127) [P]
+NAP_INERTIA = 30               # minutes after a nap before hard running: grogginess on waking (Hilditch and colleagues, 2017)
+
+
+def todays_nap(day, row, now=None):
+    """The naps of `day` that came before its first run (all of them when nothing has been run yet), as
+    {"min", "end", "fresh"} or None. `fresh` is set when the last one ended under NAP_INERTIA minutes before `now`."""
+    try:
+        naps = json.loads((row or {}).get("naps") or "[]")
+    except ValueError:
+        return None
+    first = db.rows("SELECT MIN(start) AS s FROM activities WHERE sport='running' AND date=?", (day.isoformat(),))
+    ran = ((first[0]["s"] if first else None) or "")[11:16]
+    naps = [n for n in naps if isinstance(n, list) and len(n) == 3 and (not ran or n[1] <= ran)]
+    mins = sum(n[2] for n in naps)
+    if mins < NAP_MIN:
+        return None
+    end = max(n[1] for n in naps)
+    fresh = False
+    if now and not ran and now.date() == day:
+        h, m = (int(x) for x in end.split(":"))
+        fresh = 0 <= (now.hour * 60 + now.minute) - (h * 60 + m) < NAP_INERTIA
+    return {"min": mins, "end": end, "fresh": fresh}
 
 
 def readiness(today, c, learn=True, override=None):
@@ -1371,7 +1395,7 @@ def readiness(today, c, learn=True, override=None):
             reasons.append(f"your breathing rate asleep is up to {m7:.1f} a minute, from your normal {base:.1f}")
 
     # ---- sleep: last night on its own, and the last three nights together
-    sp = 0
+    sp, lost0 = 0, lost
     n = normal("sleep_h", 0.5, 1)
     if sleep is not None:
         short = (n[0] - sleep) if n else 0.0
@@ -1403,7 +1427,21 @@ def readiness(today, c, learn=True, override=None):
         elif base - score >= sd and sp == 0:
             sp += 1
             reasons.append(f"last night's sleep score was {score:.0f}, below your normal {base:.0f}")
-    pts += min(sp, 2)                # length, score and the 3-night average all describe sleep, so sleep counts for at most 2
+    sp = min(sp, 2)                  # length, score and the 3-night average all describe sleep, so sleep counts for at most 2
+
+    # ---- a nap today, before the run: a daytime nap after a short night improved physical performance and lowered fatigue (Mesas and
+    # colleagues, 2023; Waterhouse and colleagues, 2007). It makes up for sleep only, so it can take off the sleep points and nothing else,
+    # and it never makes a normal day harder. 20 minutes asleep take off one point, an hour two (principle 127) [P]
+    nap = todays_nap(today, now, dt.datetime.now()) if not override else None
+    if nap and sp:
+        cut = min(sp, 2 if nap["min"] >= NAP_FULL else 1)
+        sp -= cut
+        lost -= min(lost - lost0, 10 * cut)
+        nap["points"] = cut
+        reasons.append(f"you napped {nap['min']} minutes today (woke {nap['end']}), which makes up for "
+                       + ("the short sleep" if not sp else "some of the short sleep")
+                       + (": give it half an hour before you run hard" if nap["fresh"] else ""))
+    pts += sp
 
     # ---- jet lag: a time-zone change of two hours or more in the watch's own record, followed until the body clock has caught up.
     # Lasts about a day per zone and is worse eastward (Lee and Galvez, 2012); the points are this project's choice (principle 54c).
@@ -1468,5 +1506,5 @@ def readiness(today, c, learn=True, override=None):
     return {"level": "green" if pts == 0 else "amber" if pts <= 2 else "red", "slow": min(pts, 4) * per, "points": pts,
             "reasons": reasons or ["Last night's sleep was normal for you, and your 7-day HRV and resting heart rate are in your normal range."],
             "sleep_h": sleep, "sleep_score": score, "hrv": hrv, "rhr": rhr, "fresh": round(max(35, 100 - lost)), "normal": norm, "week": week, "trend": trend,
-            "jetlag": jl,
+            "jetlag": jl, "nap": nap,
             "hrv_building": {"nights": hrv_nights, "needed": HRV_BASELINE_NIGHTS} if not norm.get("hrv") and (hrv or vals("hrv", 0, 7)) else None}

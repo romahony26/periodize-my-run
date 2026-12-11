@@ -3,6 +3,10 @@
 Every version of Periodize, newest first. Each entry says what was added, changed, removed or fixed.
 The app's Change log page is drawn from this file.
 
+## 2.10.5-beta.13 - 2026-12-11
+### Added
+- Naps count. The naps your watch records are read at every hourly sync, and a nap taken before the day's run makes up for part of a short night: 20 minutes asleep take one sleep point off the day's readiness, an hour or more takes two. If the morning's short sleep had slowed today's paces or turned the session into an easy run, the session is restored to match and the new workout is sent to the watch. A nap acts on sleep only: it never offsets low HRV, a raised resting heart rate, illness or pain, and never makes a normal day harder. A nap after the run does not count, and if you woke under 30 minutes ago the reason says to give it half an hour before running hard. Principle 127; three references.
+
 ## 2.10.5-beta.12 - 2026-12-07
 ### Added
 - Daily steps. Each day of the plan up to today shows its steps outside runs (👣, in thousands; today's so far), and each week's heading the average a day for the days that are over.

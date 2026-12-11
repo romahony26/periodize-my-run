@@ -10,12 +10,13 @@ independent study validates them.
 readiness check calls. `report` builds the whole Recovery page.
 """
 import datetime as dt
+import json
 import statistics
 from statistics import mean
 
 import db
 
-COLS = ("resp", "sleep_stress", "awake_s", "deep_s", "rem_s", "awake_n", "bb_gain", "sleep_end", "need_min", "avg_stress")
+COLS = ("resp", "sleep_stress", "awake_s", "deep_s", "rem_s", "awake_n", "bb_gain", "sleep_end", "need_min", "avg_stress", "naps")
 HRV_NIGHTS = 28            # nights of HRV before its normal range means anything (as in engine.readiness)
 BASE_DAYS = 60
 ILLNESS_NEED = 2           # of resting heart rate, breathing rate and HRV moving the wrong way over 3 nights  [P]
@@ -32,6 +33,24 @@ def _clock(ms):
     return dt.datetime.fromtimestamp(ms / 1000, dt.UTC).strftime("%H:%M") if isinstance(ms, (int, float)) and ms > 0 else None
 
 
+def _naps(dto):
+    """The day's naps as JSON: [[start, end, minutes], ...] in local 'HH:MM', or None. Garmin gives each nap's times in GMT only; the
+    local offset is taken from the night's own GMT and local timestamps, and with no night recorded the computer's own zone is used."""
+    out = []
+    a, b = dto.get("sleepEndTimestampLocal"), dto.get("sleepEndTimestampGMT")
+    off = dt.timedelta(milliseconds=a - b) if isinstance(a, (int, float)) and isinstance(b, (int, float)) and a > 0 and b > 0 else None
+    for n in dto.get("dailyNapDTOS") or []:
+        try:
+            s, e = (dt.datetime.fromisoformat(str(n[k])[:19]).replace(tzinfo=dt.UTC) for k in ("napStartTimestampGMT", "napEndTimestampGMT"))
+        except (KeyError, TypeError, ValueError):
+            continue
+        s, e = ((x + off) if off is not None else x.astimezone().replace(tzinfo=dt.UTC) for x in (s, e))
+        mins = round((n.get("napTimeSec") or (e - s).total_seconds()) / 60)
+        if mins > 0:
+            out.append([s.strftime("%H:%M"), e.strftime("%H:%M"), mins])
+    return json.dumps(sorted(out)) if out else None
+
+
 def parse_night(sleep, stats=None):
     """The recovery fields of one night from Garmin's sleep record (and the day's summary, for stress). Missing values are None."""
     sleep = sleep or {}
@@ -43,7 +62,8 @@ def parse_night(sleep, stats=None):
             "awake_s": dto.get("awakeSleepSeconds"), "deep_s": dto.get("deepSleepSeconds"), "rem_s": dto.get("remSleepSeconds"),
             "awake_n": dto.get("awakeCount"), "bb_gain": sleep.get("bodyBatteryChange"),
             "sleep_end": _clock(dto.get("sleepEndTimestampLocal")), "need_min": need if isinstance(need, (int, float)) and need > 0 else None,
-            "avg_stress": stress if isinstance(stress, (int, float)) and stress >= 0 else None}
+            "avg_stress": stress if isinstance(stress, (int, float)) and stress >= 0 else None,
+            "naps": _naps(dto)}
 
 
 _KEEP = {k: f"UPDATE daily SET {k}=COALESCE({k},?) WHERE date=?" for k in COLS}      # fixed statements, one per column: no SQL is built from data  # nosec B608

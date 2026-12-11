@@ -730,6 +730,17 @@ two or a missed log from a missed day. [P]
     association in one person's history, not cause. Runs with no step count of their own are counted at your usual cadence, so their
     steps are not taken for walking. The block length, the 2,000-step unit and the controls are this project's choice.
 
+127. **A nap before the run makes up for part of a short night.** [R] (*moderate*: the trials were short, mostly in team-sport and
+    sprint athletes) In randomised trials a daytime nap improved physical and cognitive performance and lowered fatigue, after normal
+    sleep and after a short night, with the clearest benefit from naps of 30 to under 60 minutes (Mesas and colleagues, 2023); after a
+    night cut short, a 30-minute post-lunch nap improved sprint times (Waterhouse and colleagues, 2007). Waking from a nap brings a spell
+    of grogginess whose length varies from study to study (Hilditch and colleagues, 2017). So the naps the watch records are read at every
+    hourly sync, and the naps of the day that ended before its first run count. They act only on sleep: 20 minutes asleep take one sleep
+    point off the morning's readiness, an hour or more takes two, and they never touch HRV, resting heart rate, illness, pain or any other
+    sign, nor make a normal day harder. If today's session was eased for short sleep, it can come back after a nap, and the watch is sent
+    the new workout. When the nap ended under 30 minutes ago, the reason says to give it half an hour before running hard. The 20- and
+    60-minute steps and the 30-minute wait are this project's choice; no trial tests naps in distance runners. [P]
+
 ## Known gaps: where Periodize My Run does not yet follow the evidence
 
 
@@ -903,6 +914,9 @@ on a detail.
 - Vickers AJ, Vertosick EA (2016). An empirical study of race times in recreational endurance runners. *BMC Sports Sci Med Rehabil*.
 - U.S. Food and Drug Administration (2008). Boxed warning on fluoroquinolone antibiotics: tendinitis and tendon rupture. Not peer-reviewed; a regulator's safety communication. *From memory.*
 - Vihma T (2010). Effects of weather on the performance of marathon runners. *Int J Biometeorol*. *Abstract read.*
+- Waterhouse J, Atkinson G, Edwards B, Reilly T (2007). The role of a short post-lunch nap in improving cognitive, motor, and sprint performance in participants with partial sleep deprivation. *J Sports Sci* 25:1557–1566.
+- Mesas AE and colleagues (2023). Is daytime napping an effective strategy to improve sport-related cognitive and physical performance and reduce fatigue? A systematic review and meta-analysis of randomised controlled trials. *Br J Sports Med* 57:417–426. *Abstract read.*
+- Hilditch CJ, Dorrian J, Banks S (2017). A review of short naps and sleep inertia: do naps of 30 min or less really avoid sleep inertia and slow-wave sleep? *Sleep Med* 32:176–190. *Abstract read.*
 - Walsh NP and colleagues (2021). Sleep and the athlete: narrative review and 2021 expert consensus recommendations. *Br J Sports Med* 55:356–368.
 - Wang Z and colleagues (2023). Effects of tapering on performance in endurance athletes: a systematic review and meta-analysis. *PLoS One*.
 - Windred DP and colleagues (2024). Sleep regularity is a stronger predictor of mortality risk than sleep duration: a prospective cohort study. *Sleep*.

@@ -59,7 +59,7 @@ DEFAULTS = {
 }
 
 
-SCHEMA_VERSION = 22
+SCHEMA_VERSION = 23
 # Upgrades applied in order to an older database: {version reached: [SQL statements]}.
 MIGRATIONS = {
     2: ["CREATE TABLE IF NOT EXISTS moves (id INTEGER PRIMARY KEY AUTOINCREMENT, a TEXT, b TEXT)"],
@@ -91,6 +91,7 @@ MIGRATIONS = {
          "ALTER TABLE daily ADD COLUMN deep_s INTEGER", "ALTER TABLE daily ADD COLUMN rem_s INTEGER", "ALTER TABLE daily ADD COLUMN awake_n INTEGER",
          "ALTER TABLE daily ADD COLUMN bb_gain INTEGER", "ALTER TABLE daily ADD COLUMN sleep_end TEXT", "ALTER TABLE daily ADD COLUMN need_min INTEGER",
          "ALTER TABLE daily ADD COLUMN avg_stress INTEGER"],
+    23: ["ALTER TABLE daily ADD COLUMN naps TEXT"],
     7: ["CREATE TABLE IF NOT EXISTS aerobic_tests (date TEXT PRIMARY KEY, stages TEXT, source TEXT, activity_id TEXT)"],
 }
 _ready = False
