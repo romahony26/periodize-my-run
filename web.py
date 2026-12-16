@@ -1150,12 +1150,38 @@ def _hard_warning(today):
                  for d in sorted(hard) if (dt.date.fromisoformat(d) + dt.timedelta(days=1)).isoformat() in hard), None)
 
 
+def _ran_on(day):
+    return sum(r["dist_m"] for r in db.rows("SELECT dist_m FROM activities WHERE sport='running' AND date=? AND dist_m>0", (day,))) >= 1609
+
+
+def _makeup_refusal(a, b, today):
+    """A move that touches a past day is allowed only as a make-up: yesterday's planned run, not run, swapped with today's session before
+    today has been run. None when allowed, else the reason. Any other past day is history and stays as it was."""
+    yday = (dt.date.fromisoformat(today) - dt.timedelta(days=1)).isoformat()
+    if {a, b} != {yday, today}:
+        return "Only today and future days can be moved, or yesterday's missed run onto today."
+    p = db.rows("SELECT type FROM plan WHERE date=?", (yday,))
+    if not p or p[0]["type"] in (None, "Rest", "Race"):
+        return "Yesterday had no run to move."
+    if _ran_on(yday):
+        return "You ran yesterday, so there is nothing to make up."
+    if _ran_on(today):
+        return "You have already run today."
+    if (db.get("reshuffled") or {}).get(yday):
+        return "Yesterday's session has already been moved to a later day this week."
+    return None
+
+
 @app.post("/api/plan/move")
 def move():
     j = request.json or {}
     a, b, today = j.get("from"), j.get("to"), dt.date.today().isoformat()
-    if not a or not b or a < today or b < today:
+    if not isinstance(a, str) or not isinstance(b, str) or not a or not b:
         return jsonify(error="Only today and future days can be moved."), 400
+    if a < today or b < today:
+        why = _makeup_refusal(a, b, today)
+        if why:
+            return jsonify(error=why), 400
     if not jobs.swap(a, b):
         return jsonify(error="No plan for that day."), 400
     db.run("INSERT INTO moves(a,b) VALUES(?,?)", (a, b))

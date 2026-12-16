@@ -3,6 +3,10 @@
 Every version of Periodize, newest first. Each entry says what was added, changed, removed or fixed.
 The app's Change log page is drawn from this file.
 
+## 2.10.5-beta.14 - 2026-12-16
+### Fixed
+- Yesterday's missed run could not be moved onto today: every move into or out of a past day was refused, and on a phone there was no way to try. Today's card now offers "Do yesterday's … today" when yesterday's run was planned, not run and not already moved later in the week, and today has not been run yet; on a computer, yesterday's day can also be dragged onto today. The two days swap, so yesterday takes today's session (a rest day, usually) and is not counted as missed. The swap holds through every replan that day, and Undo puts it back. Any other past day stays as it was.
+
 ## 2.10.5-beta.13 - 2026-12-11
 ### Added
 - Naps count. The naps your watch records are read at every hourly sync, and a nap taken before the day's run makes up for part of a short night: 20 minutes asleep take one sleep point off the day's readiness, an hour or more takes two. If the morning's short sleep had slowed today's paces or turned the session into an easy run, the session is restored to match and the new workout is sent to the watch. A nap acts on sleep only: it never offsets low HRV, a raised resting heart rate, illness or pain, and never makes a normal day harder. A nap after the run does not count, and if you woke under 30 minutes ago the reason says to give it half an hour before running hard. Principle 127; three references.

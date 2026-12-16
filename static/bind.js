@@ -31,12 +31,14 @@ function bind(){
     $('#sml').textContent=k==='recovering'?'While recovering I want to run':'On holiday I want to run';
     $('#sm').innerHTML=Object.entries(m).map(([v,l])=>`<option value="${v}" ${v==='easy'?'selected':''}>${E(l)}</option>`).join('')};
   if($('#sk'))$('#sk').onchange=()=>modeFor($('#sk').value);
+  on('#qa-makeup',()=>{QAC='makeup';render()});
   on('#qa-swap',()=>{QAC='swap';render()});
   on('#qa-sick',()=>{QAC='sick';render()});
   on('#qa-busy',()=>{QAC='busy';render()});
   on('#qa-no',()=>{QAC=null;render()});
   on('#qa-yes',async()=>{const k=QAC;QAC=null;
-    if(k==='swap'){const x=new Date(S.today+'T12:00');x.setDate(x.getDate()+1);const to=`${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`;
+    if(k==='makeup'){const y=missedYday(S.days.find(d=>d.today));if(y){const r=await api('plan/move',{from:y.date,to:S.today});r.warning?toast(r.warning,'warn'):toast("Yesterday's run is on today. Updating your watch.")}}
+    else if(k==='swap'){const x=new Date(S.today+'T12:00');x.setDate(x.getDate()+1);const to=`${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`;
       const r=await api('plan/move',{from:S.today,to});r.warning?toast(r.warning,'warn'):toast('Swapped with tomorrow. Updating your watch.')}
     else if(k==='sick'){await api('status',{kind:'sick',mode:'',start:S.today,end:S.today,note:''});toast('Rest today. Replanning with a gentle return.')}
     else if(k==='busy'){await api('status',{kind:'busy',mode:'',start:S.today,end:S.today,note:''});toast('No run today. Rebuilding the week around it.')}

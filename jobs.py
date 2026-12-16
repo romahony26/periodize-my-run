@@ -91,6 +91,8 @@ def kept_dates(today, mon, rewrite_current):
         keep |= {(mon + dt.timedelta(days=i)).isoformat() for i in range(7)}
     if sum(r["dist_m"] for r in db.rows("SELECT dist_m FROM activities WHERE sport='running' AND date=? AND dist_m>0", (today.isoformat(),))) >= 1609:
         keep.add(today.isoformat())
+    for m in db.rows("SELECT a,b FROM moves WHERE (a<?) != (b<?)", (today.isoformat(), today.isoformat())):
+        keep.add(max(m["a"], m["b"]))      # one side is past (a make-up of a missed day): the other side holds the session, and stays
     moves = db.rows("SELECT a,b FROM moves WHERE a>=? AND b>=?", (today.isoformat(), today.isoformat()))
     grew = True
     while grew:
@@ -105,7 +107,7 @@ def kept_dates(today, mon, rewrite_current):
 def replay_moves(today, keep=frozenset()):
     """After a replan, put the athlete's own rearrangements back (those still in the future) onto the days written fresh. A move whose days
     were kept is already in place."""
-    db.run("DELETE FROM moves WHERE a<? OR b<?", (today.isoformat(), today.isoformat()))
+    db.run("DELETE FROM moves WHERE a<? AND b<?", (today.isoformat(), today.isoformat()))
     for m in db.rows("SELECT * FROM moves ORDER BY id"):
         if m["a"] not in keep and m["b"] not in keep:
             swap(m["a"], m["b"])

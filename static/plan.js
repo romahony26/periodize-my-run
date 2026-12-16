@@ -1,13 +1,19 @@
-const QA_ASK={swap:["Swap today's session with tomorrow's?","Swap"],sick:["Mark today as unwell? Today becomes rest, then you come back with easy running.","Yes, I'm unwell"],busy:["Too busy to run today? Today becomes rest and the week is rebuilt around it. The miles are not made up.","Yes, too busy"]};
+const QA_ASK={makeup:["Do yesterday's missed run today? Today's session goes to yesterday, which is over.","Yes, run it today"],swap:["Swap today's session with tomorrow's?","Swap"],sick:["Mark today as unwell? Today becomes rest, then you come back with easy running.","Yes, I'm unwell"],busy:["Too busy to run today? Today becomes rest and the week is rebuilt around it. The miles are not made up.","Yes, too busy"]};
 let QAC=null, WOPEN={};
+/* Yesterday's run, when it was planned, not run and not already moved on: it can be swapped onto today until today has been run. */
+function missedYday(t){const x=new Date(S.today+'T12:00');x.setDate(x.getDate()-1);const k=`${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`;
+  const y=S.days.find(d=>d.date===k);return y&&y.type&&y.type!=='Rest'&&y.type!=='Race'&&!y.done&&t&&t.date&&!t.done&&t.type!=='Race'&&!(S.reshuffled||{})[k]?y:null}
 function qaRow(t){
   const ds=(S.statuses||[]).find(s=>(s.kind==='busy'||s.kind==='sick')&&s.start===S.today&&s.end===S.today);
   const lm=S.last_move,moved=S.can_undo&&lm&&(lm.a===S.today||lm.b===S.today);
   const undo=ds?`<p class="small" style="margin:10px 0 0">${ds.kind==='busy'?'Marked too busy today.':'Marked unwell today.'} <button class="ghost" id="qa-undo-status" data-sid="${ds.id}">Undo</button></p>`
     :moved?`<p class="small" style="margin:10px 0 0">Swapped with another day. <button class="ghost" id="qa-undo-move">Undo</button></p>`:'';
-  if(QAC&&t.type&&t.type!=='Rest'&&t.type!=='Race'&&!t.done)return `<div class="qa" role="group" aria-label="Confirm"><p class="small" style="margin:0 0 8px;flex-basis:100%">${E(QA_ASK[QAC][0])}</p><button class="btn" id="qa-yes">${E(QA_ASK[QAC][1])}</button><button class="ghost" id="qa-no">Cancel</button></div>`;
+  const my=missedYday(t);
+  if(QAC==='makeup'&&my)return `<div class="qa" role="group" aria-label="Confirm"><p class="small" style="margin:0 0 8px;flex-basis:100%">${E(QA_ASK.makeup[0])}</p><button class="btn" id="qa-yes">${E(QA_ASK.makeup[1])}</button><button class="ghost" id="qa-no">Cancel</button></div>`;
+  if(QAC&&QAC!=='makeup'&&t.type&&t.type!=='Rest'&&t.type!=='Race'&&!t.done)return `<div class="qa" role="group" aria-label="Confirm"><p class="small" style="margin:0 0 8px;flex-basis:100%">${E(QA_ASK[QAC][0])}</p><button class="btn" id="qa-yes">${E(QA_ASK[QAC][1])}</button><button class="ghost" id="qa-no">Cancel</button></div>`;
   const row=t.type&&t.type!=='Rest'&&t.type!=='Race'&&!t.done?`<div class="qa" role="group" aria-label="Quick actions for today"><button class="ghost" id="qa-swap" title="Swap today's session with tomorrow's">Swap with tomorrow</button><button class="ghost" id="qa-sick" title="Rest today and come back gently">I'm unwell today</button><button class="ghost" id="qa-busy" title="No run today because of work; the week is rebuilt around it">Too busy today</button></div>`:'';
-  return row+undo}
+  const mk=my&&!moved?`<div class="qa" role="group" aria-label="Make up yesterday's run"><button class="ghost" id="qa-makeup" title="Swap yesterday's missed session with today's">Do yesterday's ${E(my.short||my.label)} today</button></div>`:'';
+  return mk+row+undo}
 /* The Plan page: why a session changed, the feel tap, the what-if line and the weeks. One of the page scripts; see index.html for the order they load in (they share one scope). */
 /* One line saying why today is not what the plan first had: the readings behind an easing, or that you or a missed day moved it. */
 function whyChanged(t){
@@ -136,7 +142,8 @@ function planView(){
       ${i===1?`<span style="margin-left:auto" class="xs mute"><span class="hint-d">Click a day for detail · drag to swap</span><span class="hint-m">Tap a day for detail</span> ${S.can_undo?'· <a href="#" id="undo">Undo last move</a>':''}</span>`:open?`<button class="wtog" data-wk="${w[0].date}" aria-expanded="true" style="margin-left:auto">Hide</button>`:''}</${open?'div':'span'}>`;
     if(!open){h+=`${wkSpark(w)}<span class="wsum">${wsum(w,i)}</span><span class="chev" aria-hidden="true">›</span></button>`;return}
     h+='<div class="cal">';
-    for(const d of w){const can=!d.past&&d.type, b=d.body;
+    const my=missedYday(S.days.find(x=>x.today));
+    for(const d of w){const can=(!d.past||(my&&my.date===d.date))&&d.type, b=d.body;
       h+=`<div class="dw"><div class="day ${d.type||''} ${d.past?'past':''} ${d.today?'today':''} ${SEL===d.date?'sel':''}" data-date="${d.date}" ${can?'draggable="true"':''} tabindex="0" role="button" aria-label="${d.dow} ${+d.date.slice(8)}: ${E(d.label||'no session')}">
         <div class="d"><span>${d.dow} ${+d.date.slice(8)}</span><span>${d.done&&d.done.id?'':(d.on_watch?'⌚':'')+(d.source==='moved'?' ↔':'')+(d.source==='reshuffled'?' ↻':'')}</span></div>
         ${d.type?`<div class="l">${E(d.label)}</div>${d.dist?`<div class="m num">${E(d.dist)}${S.on_feet&&d.mins?` · ${hm(d.mins)}`:''}</div>`:''}<div class="t">${E(d.short||'')}</div>`:''}
