@@ -45,4 +45,7 @@ Checks are tiered so a beta is quick:
 - **Main (production):** `./check.sh` runs everything, browser tests and pip-audit included (about 6 minutes). `deploy.py` runs it for a non-beta version, and the pre-push hook runs it and refuses the push if it fails when pushing to `main`.
 - Run `./check.sh quick` for everything except the browser tests. Install the hook with `tools/install_hooks.sh` (once per clone).
 
+A second copy for another runner runs on the same Pi as `periodize-my-run-2` (port 8325, data `~/.periodize-my-run-2`, key `~/.config/periodize-my-run-2`).
+It shares only the Python environment and launcher in `/opt/periodize-my-run`. Update it after the main one: `python tools/deploy.py --instance 2`.
+
 The tests are not in git; `deploy.py` archives them to `../test-archive/`.

@@ -2,6 +2,7 @@
 
   python tools/deploy.py                 # the version at the top of CHANGELOG.md
   python tools/deploy.py 2.10.0-beta.16 --dry-run
+  python tools/deploy.py --instance 2    # a second copy on the same Pi: service periodize-my-run-2, data ~/.periodize-my-run-2
   python tools/deploy.py --skip-checks   # only when the checks have just been run by hand
 
 Steps, in order, each of which stops the deploy if it fails:
@@ -29,6 +30,8 @@ import time
 APP = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 HOST = "root@192.168.1.2"
 BASE = "/home/dietpi/.periodize-my-run"
+SERVICE = "periodize-my-run"
+PORT = 8321
 KEEP_PRE = 3       # copies of the database made just before a deploy that are kept on the Pi
 BETA_TESTS = ("test_engine", "test_gaps", "test_next_level", "test_jobs_flow", "test_references", "test_pinned", "test_properties")   # a few seconds
 QUICK = BETA_TESTS      # kept under its old name for callers that still use it
@@ -46,6 +49,19 @@ def run(cmd, text=True, **kw):
 def ssh(command, host=HOST, timeout=120):
     r = run(["ssh", "-o", "ConnectTimeout=15", host, command], stdin=subprocess.DEVNULL, timeout=timeout)
     return r.returncode, r.stdout.strip(), r.stderr.strip()
+
+
+def use_instance(name, host=HOST):
+    """Point the tool at a second copy on the same computer. Its port is read from its own service."""
+    global BASE, SERVICE, PORT
+    if not re.fullmatch(r"[a-z0-9]{1,20}", name):
+        raise Stop("an instance name is letters and digits only")
+    service = f"{SERVICE}-{name}"
+    code, out, _ = ssh(f"systemctl show -p ExecStart {service}", host)
+    m = re.search(r"--port (\d+)", out)
+    if code or not m:
+        raise Stop(f"no service {service} with a port on {host}")
+    BASE, SERVICE, PORT = f"{BASE}-{name}", service, int(m.group(1))
 
 
 def changelog_top():
@@ -98,12 +114,12 @@ def preflight(version, quick_tests=True):
 def smoke(version, host=HOST, since=None):
     """Checks against the running service on the Pi. Returns a list of problems (empty when it is healthy)."""
     problems = []
-    code, out, _ = ssh("systemctl is-active periodize-my-run", host)
+    code, out, _ = ssh(f"systemctl is-active {SERVICE}", host)
     if out != "active":
         return [f"service is {out or 'not answering'}"]
     time.sleep(1)
     for _ in range(8):      # the service is slow to answer for a while after a restart on the Pi: wait for it, up to about 80 seconds
-        code, out, err = ssh("curl -sk --max-time 20 -H 'X-Requested-With: periodize' https://127.0.0.1:8321/api/state", host)
+        code, out, err = ssh(f"curl -sk --max-time 20 -H 'X-Requested-With: periodize' https://127.0.0.1:{PORT}/api/state", host)
         if out:
             break
         time.sleep(10)
@@ -117,10 +133,10 @@ def smoke(version, host=HOST, since=None):
     if missing:
         problems.append(f"/api/state is missing {missing}")
     for path, needle in (("/", "periodize"), ("/static/app.js", "function render"), ("/static/plan.js", "function planView"), ("/static/boot.js", "load()")):
-        code, out, _ = ssh(f"curl -sk --max-time 20 https://127.0.0.1:8321{path}", host)
+        code, out, _ = ssh(f"curl -sk --max-time 20 https://127.0.0.1:{PORT}{path}", host)
         if needle not in out:
             problems.append(f"{path} did not serve what was expected")
-    code, out, _ = ssh(f"journalctl -u periodize-my-run --since '{since or '2 minutes ago'}' --no-pager | grep -c -E 'Traceback|Unhandled error'", host)
+    code, out, _ = ssh(f"journalctl -u {SERVICE} --since '{since or '2 minutes ago'}' --no-pager | grep -c -E 'Traceback|Unhandled error'", host)
     if out.strip() not in ("0", ""):
         problems.append(f"the journal holds {out.strip()} traceback(s) since the restart")
     return problems
@@ -155,12 +171,12 @@ def deploy(version, host=HOST, dry=False, skip_checks=False, out=print):
         raise Stop("unpacking on the Pi failed: " + r.stderr.decode()[:200])
     started = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(time.time() - 5))
     _, remote_now, _ = ssh("date '+%Y-%m-%d %H:%M:%S'", host)
-    switch = f"printf '%s' {shlex.quote(version)} > {BASE}/versions/current; chown dietpi:dietpi {BASE}/versions/current; systemctl restart periodize-my-run; sleep 8"
+    switch = f"printf '%s' {shlex.quote(version)} > {BASE}/versions/current; chown dietpi:dietpi {BASE}/versions/current; systemctl restart {SERVICE}; sleep 8"
     ssh(switch, host, timeout=90)
     problems = smoke(version, host, since=remote_now or started)
     if problems:
         out("  FAILED: " + "; ".join(problems))
-        back = f"printf '%s' {shlex.quote(previous)} > {BASE}/versions/current; chown dietpi:dietpi {BASE}/versions/current; systemctl restart periodize-my-run; sleep 8"
+        back = f"printf '%s' {shlex.quote(previous)} > {BASE}/versions/current; chown dietpi:dietpi {BASE}/versions/current; systemctl restart {SERVICE}; sleep 8"
         ssh(back, host, timeout=90)
         again = smoke(previous, host)
         out("  rolled back to " + previous + (" and it is healthy" if not again else " BUT IT IS NOT HEALTHY: " + "; ".join(again)))
@@ -192,10 +208,13 @@ def main(argv=None):
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--skip-checks", action="store_true")
     ap.add_argument("--host", default=HOST)
+    ap.add_argument("--instance", help="deploy to a second copy on the same computer, by the name its service ends in")
     a = ap.parse_args(argv)
     version = a.version or changelog_top()
-    print(f"Deploying {version} to {a.host}")
+    print(f"Deploying {version} to {a.host}" + (f", instance {a.instance}" if a.instance else ""))
     try:
+        if a.instance:
+            use_instance(a.instance, a.host)
         res = deploy(version, a.host, a.dry_run, a.skip_checks)
     except Stop as e:
         print("  STOPPED: " + str(e))

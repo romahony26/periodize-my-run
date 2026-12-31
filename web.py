@@ -324,11 +324,23 @@ def logout():
     return jsonify(ok=True)
 
 
+UNINSTALL_WATCHER = "/etc/systemd/system/periodize-my-run-uninstall.path"
+
+
+def cookie_name(port):
+    """Browsers share cookies between ports of one address, so a second copy on another port needs its own name or each login would end the other."""
+    return "session" if port == 8321 else f"session_{port}"
+
+
 def _uninstall_ready():
     """Can Settings remove the app here? Only if the installer registered the watcher that acts on the request file."""
     if sys.platform == "darwin":
         return os.path.isfile(os.path.expanduser("~/Library/LaunchAgents/com.periodizemyrun.uninstall.plist"))
-    return sys.platform.startswith("linux") and os.path.isfile("/etc/systemd/system/periodize-my-run-uninstall.path")
+    try:        # the watcher must be watching this copy's data folder: a second copy on the same computer has none of its own
+        with open(UNINSTALL_WATCHER, encoding="utf-8") as f:
+            return sys.platform.startswith("linux") and f"PathExists={db.HOME}/uninstall-request" in f.read().splitlines()
+    except OSError:
+        return False
 
 
 @app.post("/api/uninstall")
@@ -1871,6 +1883,7 @@ def main():
     tls = os.path.exists(cert) and os.path.exists(pkey)
     app.config.update(SESSION_COOKIE_SAMESITE="Strict", SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SECURE=tls,
                       PERMANENT_SESSION_LIFETIME=SESSION_LIFETIME, MAX_CONTENT_LENGTH=512 * 1024)
+    app.config["SESSION_COOKIE_NAME"] = cookie_name(a.port)
     threading.Thread(target=jobs.scheduler, daemon=True).start()
     jobs.resume_pending()
     from cheroot.wsgi import Server

@@ -3,6 +3,14 @@
 Every version of Periodize, newest first. Each entry says what was added, changed, removed or fixed.
 The app's Change log page is drawn from this file.
 
+## 2.10.5-beta.15 - 2026-12-31
+### Added
+- A second copy can run on the same computer for another runner, on its own port with its own data folder, key, password and Garmin login. The deploy tool takes `--instance` to update it.
+
+### Fixed
+- Two copies at one address no longer sign each other out: a copy on any port but 8321 has its own login cookie. (Such a copy asks for its password once more after this update.)
+- Settings offers to remove the app only when the remover set up on this computer belongs to that copy.
+
 ## 2.10.5-beta.14 - 2026-12-16
 ### Fixed
 - Yesterday's missed run could not be moved onto today: every move into or out of a past day was refused, and on a phone there was no way to try. Today's card now offers "Do yesterday's … today" when yesterday's run was planned, not run and not already moved later in the week, and today has not been run yet; on a computer, yesterday's day can also be dragged onto today. The two days swap, so yesterday takes today's session (a rest day, usually) and is not counted as missed. The swap holds through every replan that day, and Undo puts it back. Any other past day stays as it was.
