@@ -13,9 +13,10 @@ function bind(){
   on('#w4',()=>{const p=prefsRead();if(p.blocked_days.includes(p.long_day)||p.maybe_days.includes(p.long_day))return toast('Your long run day is marked as a day you cannot or might not run.','err');if(p.club_days.includes(p.long_day))return toast('Your long run day is a club day. Choose another day for one of them.','err');if(p.club_days.length>4)return toast('Mark at most four club days.','err');
     if($('#sd').value&&hmsIn($('#st').value))p.seed_race={miles:+$('#sd').value,time_s:hmsIn($('#st').value)};wiz.prefs=p;wiz.step=5;render()});
   on('#start',async()=>{const hd=$('#wh').value==='1';await api('settings',Object.assign({},wiz.prefs||{}, {aero_test:hd,aero_runs:hd}));await api('settings',{auto_backup:$('#abk').value==='1'});
-    await api('run',{kind:'setup'});wiz.step=6;await load()});
+    await api('run',{kind:'setup'});wiz.edit=false;wiz.step=6;await load()});
   on('#wdone',async()=>{const v=+$('#whr').value;if(v)await api('settings',{hrmax:v});await api('setup/finish',{});wiz.step=1;await load()});
   on('#retry',async()=>{await api('run',{kind:'setup'});await load()});
+  on('#wedit',()=>{wiz.edit=true;wiz.step=2;render()});
   on('#radd',async()=>{await api('races',raceRead());toast('Race saved');await load()});
   $$('[data-del]').forEach(b=>b.onclick=async()=>{await api('races/'+b.dataset.del,null,'DELETE');await load()});
   const raceEdit=async(id,patch)=>{const r=S.races.find(x=>x.id==id);if(!r)return;try{await api('races',{id:r.id,name:r.name,date:r.date,miles:r.miles,priority:r.priority,goal_time:r.goal_time||'',...patch});toast('Saved');await load()}catch(e){}};

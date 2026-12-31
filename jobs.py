@@ -471,9 +471,29 @@ def _settled(kind):
         db.put("pending_jobs", [k for k in db.get("pending_jobs") or [] if k != kind])
 
 
+INTERRUPTED = "Interrupted by a restart"
+SETUP_TRIES = 3      # a first build cut short this many times in a row is not started again by itself: something is stopping it
+
+
+def _resume_setup():
+    """Carry on a first build that a restart cut short. Runs already downloaded are kept, so it picks up where it stopped. A build
+    that ended with an error is left for the athlete to start again from the page."""
+    last = db.rows("SELECT finished,message FROM jobs WHERE kind='setup' ORDER BY id DESC LIMIT ?", (SETUP_TRIES,))
+    if not last or last[0]["finished"]:
+        return
+    db.run("UPDATE jobs SET finished=?, ok=0, message=? WHERE kind='setup' AND finished IS NULL", (dt.datetime.now().isoformat(timespec="seconds"), INTERRUPTED))
+    if len(last) == SETUP_TRIES and all(not r["finished"] or r["message"] == INTERRUPTED for r in last):
+        log.error("The first build was cut short %d times in a row; not starting it again by itself", SETUP_TRIES)
+        return
+    log.info("Resuming the first build, which was interrupted by a restart")
+    start("setup")
+
+
 def resume_pending():
     """At start-up, run what was owed when the app last stopped."""
-    if db.get("setup_done"):
+    if not db.get("setup_done"):
+        _resume_setup()
+    else:
         for kind in db.get("pending_jobs") or []:
             if kind in QUEUED:
                 log.info("Resuming %s, which was interrupted by a restart", kind)

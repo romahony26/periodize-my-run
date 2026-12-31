@@ -3,6 +3,11 @@
 Every version of Periodize, newest first. Each entry says what was added, changed, removed or fixed.
 The app's Change log page is drawn from this file.
 
+## 2.10.5-beta.19 - 2026-12-31
+### Fixed
+- A first build cut short by a restart (an update, a power cut) never finished. It now carries on by itself when the app starts, keeping the runs already downloaded. After three interruptions in a row it waits for you to press Try again.
+- The setup page showed "Building your plan" with a spinner for ever when nothing was running. It now says the build stopped, and why if that is known, with buttons to try again or change your answers.
+
 ## 2.10.5-beta.18 - 2026-12-31
 ### Added
 - Club days. "Which days can you run?" now offers Own run, Club, Maybe or Can't run for each day. A club session counts as one of the week's hard sessions, so the plan sets fewer of its own (none for a runner under 18), keeps the days around it easy and never moves it. Its distance is learned from what you usually run on that weekday (4 miles until there are two to go on). Nothing is sent to the watch for it. Its note says when to take it easier: a recovery or lighter week, a race close by, or poor recovery signs that morning.

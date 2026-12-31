@@ -3,7 +3,7 @@ function wizard(){
   const j=S.job, p=S.profile, N=5; let h=`<div class="wiz"><div class="brandhead">${LOGO}<h1>periodize my run</h1><div class="mute">Training that adapts to you, every day</div></div><div class="card c12">`;
   const stepper=n=>`<div class="stepper" role="progressbar" aria-valuemin="1" aria-valuemax="${N}" aria-valuenow="${n}" aria-label="Setup step ${n} of ${N}">${Array.from({length:N},(_,i)=>`<i class="${i<n?'on':''}"></i>`).join('')}</div>`;
   const nav=(back,next,label)=>`<p style="margin:18px 0 0">${back?`<button class="ghost" id="${back}">Back</button> `:''}<button class="btn" id="${next}">${label||'Next'}</button></p>`;
-  if(wiz.step===6&&!j.running&&S.fitness){
+  if(wiz.step===6&&!j.running&&S.setup_done&&S.fitness){
     const f=S.fitness, L=S.limits;
     h+=`<p class="h">Your plan is ready</p><p class="small mute">This is what the app worked out from your history. Check it looks like you; everything can be changed later in Settings.</p>
       <table><tr><td>Runs found</td><td class="r num">${p.runs.toLocaleString()} since ${p.first_run.slice(0,4)}</td></tr>
@@ -12,10 +12,12 @@ function wizard(){
       ${f.goal?`<tr><td>${E(f.goal.name)}</td><td class="r num">forecast ${f.goal.forecast.time}</td></tr>`:''}</table>
       <label for="whr">Maximum heart rate, if you know it is different</label><input id="whr" type="number" min="120" max="230" placeholder="${L.hrmax}" style="width:120px">
       ${nav(null,'wdone','Open my plan')}`;
-  }else if(j.running||wiz.step===5&&S.setup_started){
+  }else if(j.running){
     h+=stepper(5)+`<p class="h">Building your plan</p><p style="margin:14px 0"><span class="spin"></span>${E(j.progress||'Starting')}</p><p class="small mute">The first run reads your whole running history and downloads your recent runs at an unhurried pace, so it takes 10 to 30 minutes. You can close this page; it carries on.</p>`;
     if(p)h+=`<div class="stats"><div class="stat"><div class="v num">${p.runs.toLocaleString()}</div><div class="k">runs found</div></div><div class="stat"><div class="v num">${p.first_run.slice(0,4)}</div><div class="k">running since</div></div><div class="stat"><div class="v num">${dU(p.miles)}</div><div class="k">lifetime</div></div></div>`;
-    if(j.error)h+=`<div class="alert err" style="margin-top:14px">${E(j.error)}</div><button class="btn" id="retry">Try again</button>`;
+  }else if(wiz.step===6&&!S.setup_done){
+    h+=stepper(5)+`<p class="h">Your plan is not finished</p><p class="small">Building it stopped before the end, and nothing is running now. The runs already downloaded are kept, so it carries on from there.</p>
+      ${j.error?`<div class="alert err" role="alert" style="margin-top:14px">${E(j.error)}</div>`:''}${nav('wedit','retry','Try again').replace('>Back<','>Change my answers<')}`;
   }else if(wiz.step===1){
     h+=stepper(1)+`<p class="h">Welcome</p><p class="small">Periodize My Run builds a running plan from your own running history (Garmin or COROS) and keeps adjusting it from what you do. Setup takes a few minutes of your time, then 10 to 30 minutes of its own.</p>
       <ul class="why"><li><b>It runs on this computer.</b> Your data stays here. Nothing is sent anywhere except your watch's service, the weather services (Open-Meteo and Met Éireann) if you switch heat adjustment on, and a daily version check with GitHub.</li>
