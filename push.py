@@ -383,7 +383,7 @@ def _push_lock():
         f.close()                                           # closing the file lets go of the lock
 
 
-def sync_calendar(c, dry_run=False):
+def sync_calendar(c, dry_run=False, progress=lambda m: None):
     if dry_run:
         return _sync_calendar(c, True)
     with _push_lock() as got:
@@ -391,12 +391,12 @@ def sync_calendar(c, dry_run=False):
             log.warning("Garmin calendar: another push is running; this one is skipped so no workout is sent twice")
             return (0, 0, 0)
         sweep_strays()
-        out = _sync_calendar(c, False)
+        out = _sync_calendar(c, False, progress)
         sweep_strays()
         return out
 
 
-def _sync_calendar(c, dry_run=False):
+def _sync_calendar(c, dry_run=False, progress=lambda m: None):
     """Make Garmin match the plan for the next `push_days` days, holding at most MAX_HELD workouts (the nearest days win).
     Workouts for days already gone are taken off first. Returns (sent, removed, unchanged)."""
     today = dt.date.today()
@@ -422,7 +422,8 @@ def _sync_calendar(c, dry_run=False):
         tidy_past()
         rows = _drop_missing([r for r, _, _ in todo], today, end) if todo else []
         todo = [(r2, w, sw) for r2, (_, w, sw) in zip(rows, todo, strict=True)]
-    for r, w, sw in todo:
+    for i, (r, w, sw) in enumerate(todo, 1):
+        progress(f"Sending workouts to Garmin: day {i} of {len(todo)}")
         _upsert(r["date"], w, r["garmin_id"], r["pushed_hash"], "garmin_id", "pushed_hash", dry_run, counts)
         _upsert(r["date"], sw, r["strength_id"], r["strength_hash"], "strength_id", "strength_hash", dry_run, counts)
     later = db.rows("SELECT * FROM plan WHERE date>? AND (garmin_id IS NOT NULL OR strength_id IS NOT NULL) ORDER BY date", (end.isoformat(),))

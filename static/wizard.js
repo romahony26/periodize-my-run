@@ -13,13 +13,17 @@ function wizard(){
       <label for="whr">Maximum heart rate, if you know it is different</label><input id="whr" type="number" min="120" max="230" placeholder="${L.hrmax}" style="width:120px">
       ${nav(null,'wdone','Open my plan')}`;
   }else if(j.running){
-    h+=stepper(5)+`<p class="h">Building your plan</p><p style="margin:14px 0"><span class="spin"></span>${E(j.progress||'Starting')}</p><p class="small mute">The first run reads your whole running history and downloads your recent runs at an unhurried pace, so it takes 10 to 30 minutes. You can close this page; it carries on.</p>`;
+    h+=stepper(5)+`<p class="h">Building your plan</p><p style="margin:14px 0 6px"><span class="spin"></span>${j.step?`<b>Step ${j.step} of 5.</b> `:''}${E(j.progress||'Starting')}</p>
+      ${j.total?`<progress value="${j.done}" max="${j.total}" aria-label="This step" style="width:100%;height:10px;accent-color:var(--brand)"></progress>`:''}
+      <p class="small" id="jobleft" style="margin:6px 0 0"></p><p class="xs mute" id="jobage" style="margin:2px 0 14px"></p>
+      <p class="small mute">The first run reads your whole running history and downloads your recent runs and nights at an unhurried pace, because Garmin blocks apps that ask too fast. It usually takes 20 to 45 minutes. You can close this page; it carries on.</p>`;
+    if(wiz.at!==j.at){wiz.at=j.at;wiz.moved=Date.now()-Math.max(0,Date.parse(S.server_now)-Date.parse(j.at)||0)}
     if(p)h+=`<div class="stats"><div class="stat"><div class="v num">${p.runs.toLocaleString()}</div><div class="k">runs found</div></div><div class="stat"><div class="v num">${p.first_run.slice(0,4)}</div><div class="k">running since</div></div><div class="stat"><div class="v num">${dU(p.miles)}</div><div class="k">lifetime</div></div></div>`;
   }else if(wiz.step===6&&!S.setup_done){
     h+=stepper(5)+`<p class="h">Your plan is not finished</p><p class="small">Building it stopped before the end, and nothing is running now. The runs already downloaded are kept, so it carries on from there.</p>
       ${j.error?`<div class="alert err" role="alert" style="margin-top:14px">${E(j.error)}</div>`:''}${nav('wedit','retry','Try again').replace('>Back<','>Change my answers<')}`;
   }else if(wiz.step===1){
-    h+=stepper(1)+`<p class="h">Welcome</p><p class="small">Periodize My Run builds a running plan from your own running history (Garmin or COROS) and keeps adjusting it from what you do. Setup takes a few minutes of your time, then 10 to 30 minutes of its own.</p>
+    h+=stepper(1)+`<p class="h">Welcome</p><p class="small">Periodize My Run builds a running plan from your own running history (Garmin or COROS) and keeps adjusting it from what you do. Setup takes a few minutes of your time, then 20 to 45 minutes of its own.</p>
       <ul class="why"><li><b>It runs on this computer.</b> Your data stays here. Nothing is sent anywhere except your watch's service, the weather services (Open-Meteo and Met Éireann) if you switch heat adjustment on, and a daily version check with GitHub.</li>
       <li><b>No passwords are kept.</b> Your Garmin or COROS password is used once to sign in; only an access token is stored, encrypted.</li>
       <li><b>No AI is used.</b> The plan comes from fixed rules and your data, and every decision is explained.</li>
@@ -53,5 +57,13 @@ function wizard(){
       <label for="wh">Aerobic tests and heart-rate aerobic runs (one coach's method; optional)</label><select id="wh">${opt(0,'Off',S.settings.aero_test?1:0)}${opt(1,'On',S.settings.aero_test?1:0)}</select>
       ${nav('wb4','start','Build my plan')}`;
   }
-  $('#main').innerHTML=h+'</div></div>'; bind();
+  $('#main').innerHTML=h+'</div></div>'; bind(); jobClock();
 }
+/* Counts on between answers from the app, so a slow step does not look like a stuck one, and a stuck one says so. */
+function jobClock(){
+  const a=$('#jobage'), l=$('#jobleft'), j=S&&S.job;if(!a||!l||!j)return;
+  const s=Math.max(0,Math.round((Date.now()-wiz.moved)/1000)), left=j.left_s==null?null:j.left_s-s;
+  l.textContent=left==null?'Working out how long is left.':left<60?'Less than a minute left, if Garmin keeps answering.':`About ${Math.ceil(left/60)} minutes left.`;
+  a.textContent=s<300?`Last progress ${s<60?s+' seconds':Math.floor(s/60)+' min'} ago.`:`No progress for ${Math.floor(s/60)} minutes. Garmin may have asked the app to slow down; it waits and tries again by itself. If this passes 30 minutes, check that the computer running the app is on and online.`;
+}
+setInterval(jobClock,1000);

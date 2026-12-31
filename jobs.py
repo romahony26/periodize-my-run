@@ -2,6 +2,7 @@
 import datetime as dt
 import hashlib
 import json
+import re
 import secrets
 import threading
 import time
@@ -448,8 +449,43 @@ def adjust():
     return r
 
 
+# The first build in five steps, each known by how its progress messages begin, with the usual seconds for a whole step. The usual time is
+# only used for steps still to come; the step under way is timed from its own pace.
+SETUP_STEPS = ((("Reading your activity", "Activity history", "FIT files", "COROS"), 60),
+               (("VO2max", "Weather", "Downloading recent runs", "Run detail"), 400),
+               (("Downloading sleep", "Health data"), 1450),
+               (("Learning", "Planning"), 30),
+               (("Sending",), 200))
+_pace = {"name": None, "t0": 0.0}
+
+
+def _begin(kind):
+    _pace.update({"name": None, "t0": 0.0})
+    status.update({"running": kind, "progress": "Starting", "error": None, "step": None, "done": None, "total": None, "left_s": None,
+                   "at": db.utc_iso(dt.datetime.now())})
+
+
 def _progress(m):
-    status["progress"] = m
+    """Say what the job is doing. For the first build, which takes long enough to look stuck, also which step it is on, how far
+    through it is, about how long is left, and when it last moved."""
+    now = {"progress": m, "at": db.utc_iso(dt.datetime.now()), "done": None, "total": None, "left_s": None}
+    if status["running"] == "setup":
+        step = next((i for i, (starts, _) in enumerate(SETUP_STEPS, 1) if m.startswith(starts)), None) or status.get("step") or 1
+        now["step"] = step
+        name, t = m.split(":")[0], time.monotonic()
+        if name != _pace["name"]:
+            _pace.update({"name": name, "t0": t})
+        found = re.search(r"(\d+) of (\d+)", m)
+        later = sum(s for _, s in SETUP_STEPS[step:])
+        if found:
+            i, n = int(found[1]), int(found[2])
+            now["done"], now["total"] = i, n
+            # the clock starts at the first message, which comes once item 1 is done (or, when sending, as it begins): i - 1 items since then
+            each = (t - _pace["t0"]) / (i - 1) if i > 3 else SETUP_STEPS[step - 1][1] / max(n, 1)
+            now["left_s"] = round(each * (n - i) + later)
+        elif step > 1:
+            now["left_s"] = SETUP_STEPS[step - 1][1] + later
+    status.update(now)
 
 
 QUEUED = ("replan", "readiness", "push")      # jobs that only bring things up to date, so asking again while one runs means "once more when it ends"
@@ -511,7 +547,7 @@ def run(kind):
             if kind in QUEUED:
                 _again.add(kind)
             return False
-        status.update({"running": kind, "progress": "Starting", "error": None})
+        _begin(kind)
     ok = False
     while kind:
         try:
@@ -523,7 +559,7 @@ def run(kind):
         with _qlock:
             kind = _again.pop() if _again else None
             if kind:
-                status.update({"running": kind, "progress": "Starting", "error": None})
+                _begin(kind)
             else:
                 status.update({"running": None, "progress": ""})
                 _lock.release()
@@ -566,7 +602,7 @@ def _job(kind):
         adjust()
         if c["push_enabled"] and watch.can_push():
             _progress("Sending workouts to Garmin")
-            sent, removed, same = push.sync_calendar(db.cfg())
+            sent, removed, same = push.sync_calendar(db.cfg(), progress=_progress)
             msg = f"{sent} workouts sent, {same} unchanged"
         if kind in ("setup", "daily", "replan"):
             try:                       # keep the weekly fitness history for the trend charts up to date, so the page never waits for it

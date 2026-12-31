@@ -999,6 +999,8 @@ def project(st, pl):
     nxt["streak"] = min(st.get("streak", 0) + 1, 3)      # each projected week assumes the one before was run as planned
     if (st.get("recovery") or {}).get("level") == "hold":      # how recovery will be in later weeks is not known: a hold lasts the one week
         nxt["recovery"] = {"level": "ok", "steady": [], "flags": []}
+    # the same for warning signs: carried forward, they made every later week a recovery week and the plan shrank to the minimum for good
+    nxt["flags"], nxt["flags_prev"] = [], st.get("flags") or []
     nxt["prev_t_min"] = max(st["prev_t_min"], d["t_min"])
     nxt["prev_mp_mid"] = max(st["prev_mp_mid"], d["mp_mid"])
     nxt["prev_lthr_mi"] = max(st.get("prev_lthr_mi", 0), d.get("lthr_mi", 0))

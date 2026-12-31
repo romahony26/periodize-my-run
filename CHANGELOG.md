@@ -3,6 +3,16 @@
 Every version of Periodize, newest first. Each entry says what was added, changed, removed or fixed.
 The app's Change log page is drawn from this file.
 
+## 2.10.5-beta.20 - 2026-12-31
+### Added
+- While the first plan is being built, the page shows which of five steps it is on, a bar for how far through the step it is, about how many minutes are left, and how long ago it last made progress. After five minutes without progress it says so and what to do.
+
+### Changed
+- The time given for the first build is 20 to 45 minutes, not 10 to 30: that is how long it takes with two months of nights to download.
+
+### Fixed
+- Two or more warning signs this week (a raised resting heart rate, far more steps than usual) made every later week a recovery week too, so the plan shrank to the smallest week and stayed there. They now change this week only. Each later week is judged again on its own signs when it comes.
+
 ## 2.10.5-beta.19 - 2026-12-31
 ### Fixed
 - A first build cut short by a restart (an update, a power cut) never finished. It now carries on by itself when the app starts, keeping the runs already downloaded. After three interruptions in a row it waits for you to press Try again.
