@@ -6,6 +6,8 @@ import os
 import sqlite3
 import threading
 
+import youth
+
 HOME = os.path.expanduser(os.environ.get("PERIODIZE_HOME", "~/.periodize-my-run"))
 OLD_HOME = os.path.expanduser("~/.periodize")        # the folder's name before the app was renamed Periodize My Run
 
@@ -214,7 +216,7 @@ def cfg():
     with connect() as c:
         for r in c.execute("SELECT key,value FROM settings"):
             out[r["key"]] = json.loads(r["value"])
-    return out
+    return youth.apply(out)      # a runner under 18 has limits no setting goes past
 
 
 def rows(sql, args=()):

@@ -741,6 +741,18 @@ two or a missed log from a missed day. [P]
     the new workout. When the nap ended under 30 minutes ago, the reason says to give it half an hour before running hard. The 20- and
     60-minute steps and the 30-minute wait are this project's choice; no trial tests naps in distance runners. [P]
 
+128. **A runner under 18 has limits that no setting goes past.** [R] (*limited*: observational studies and expert statements; no trial)
+    There are no evidence-based guidelines for youth runners, and the distances suggested for each age are opinion (Krabak and
+    colleagues, 2021). What is known points one way: injured young athletes spent more hours a week in organised sport, and
+    specialising in one sport carried its own risk (Jayanthi and colleagues, 2015); training that outruns recovery can bring overuse
+    injury, overtraining and burnout (Brenner and Watson, 2024); short sleep went with more injuries in adolescent athletes (Milewski and
+    colleagues, 2014); and the caffeine in energy drinks has no place in the diet of children and adolescents (Committee on Nutrition,
+    2011). So the date of birth sets a ceiling on the week (25 miles at 15, 35 at 17), the longest run (8 and 11 miles) and the race
+    (10K to 15, a half marathon at 16 and 17), five running days at most, one harder session a week with at most 20 minutes at threshold,
+    an easier week every third week, no all-out test, no extra-volume setting and no caffeine advice. A 7-night sleep average under 7.5
+    hours is a warning sign. Body weight is not shown, though a real fall is still raised as a health warning. Every number here is
+    this project's choice, set on the cautious side. [P]
+
 ## Known gaps: where Periodize My Run does not yet follow the evidence
 
 
@@ -755,6 +767,8 @@ Listed so they are not mistaken for principles.
   humidity, not measured sun or wind, and takes no account of how used to heat you are, although two weeks of training in
   heat reduces its effect (Racinais and colleagues, 2015); the count of hot runs is shown (principle 94) but does not change a pace. Runs without a stored GPS track use your usual location, which is
   wrong for runs done elsewhere.
+- **Growth is not measured.** Under 18 the limits follow age in years, not growth or maturity, which vary widely at one age, and growth
+  spurts are not detected. Sport other than running is not counted in the week.
 - **From age 50** only the down-week rhythm changes, not the spacing of hard days.
 - **Time of day is reported, not planned.** Periodize My Run does not know when you will run a planned session, so it cannot warn
   before a late hard session, only after. Sleep onset comes from Garmin; with another watch source the sleep comparisons are not
@@ -921,4 +935,9 @@ on a detail.
 - Wang Z and colleagues (2023). Effects of tapering on performance in endurance athletes: a systematic review and meta-analysis. *PLoS One*.
 - Windred DP and colleagues (2024). Sleep regularity is a stronger predictor of mortality risk than sleep duration: a prospective cohort study. *Sleep*.
 - Wingo JE, Ganio MS, Cureton KJ (2012). Cardiovascular drift during heat stress: implications for exercise prescription. *Exerc Sport Sci Rev*. *Record confirmed.*
+- Krabak BJ and colleagues (2021). Youth running consensus statement: minimising risk of injury and illness in youth runners. *Br J Sports Med* 55:305–318. *Abstract read.*
+- Jayanthi NA, LaBella CR, Fischer D, Pasulka J, Dugas LR (2015). Sports-specialized intensive training and the risk of injury in young athletes: a clinical case-control study. *Am J Sports Med* 43:794–801. *Abstract read.*
+- Brenner JS, Watson A (2024). Overuse injuries, overtraining, and burnout in young athletes. *Pediatrics* 153:e2023065129. *Abstract read.*
+- Milewski MD and colleagues (2014). Chronic lack of sleep is associated with increased sports injuries in adolescent athletes. *J Pediatr Orthop* 34:129–133. *Abstract read.*
+- Committee on Nutrition and the Council on Sports Medicine and Fitness (2011). Sports drinks and energy drinks for children and adolescents: are they appropriate? *Pediatrics* 127:1182–1189. *Abstract read.*
 - Zanini M, Folland JP and colleagues (2025). Strength training improves running economy durability and fatigued high-intensity performance in well-trained male runners: a randomized control trial. *Med Sci Sports Exerc*.

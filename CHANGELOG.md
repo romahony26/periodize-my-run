@@ -3,6 +3,13 @@
 Every version of Periodize, newest first. Each entry says what was added, changed, removed or fixed.
 The app's Change log page is drawn from this file.
 
+## 2.10.5-beta.16 - 2026-12-31
+### Added
+- Limits for a runner under 18, from the date of birth. They cap the week (25 miles at 15), the longest run (8 miles) and the race distance (10K at 15), with at most five running days, one harder session a week, shorter sessions, an easier week every third week and no all-out tests. A short-sleep warning comes sooner. The advice leaves out caffeine and losing weight, and body weight is not shown. No setting goes past the limits, and they ease with each birthday until 18. Nothing changes for adults. Principle 128; five references. The numbers are this project's cautious choice: no study sets them.
+
+### Fixed
+- A runner on about 8 to 10 miles a week was given a down week every week and never built up: at that size the down week is no smaller than the week before it. Down weeks now start once they can be smaller.
+
 ## 2.10.5-beta.15 - 2026-12-31
 ### Added
 - A second copy can run on the same computer for another runner, on its own port with its own data folder, key, password and Garmin login. The deploy tool takes `--instance` to update it.

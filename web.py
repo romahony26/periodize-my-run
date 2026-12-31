@@ -46,6 +46,7 @@ import heat
 import coros
 import walking
 import watch
+import youth
 import aerobic
 import jobs
 import metwarn
@@ -727,6 +728,8 @@ def _state():
     recent = [x["weight_kg"] for x in w if x["date"] >= (today - dt.timedelta(days=7)).isoformat()]
     older = [x["weight_kg"] for x in w if x["date"] < (today - dt.timedelta(days=21)).isoformat()]
     weight = {"now": round(sum(recent) / len(recent), 1), "change": round(sum(recent) / len(recent) - sum(older) / len(older), 1) if older else None} if recent else None
+    if youth.limits(c):
+        weight = None          # a growing runner is not shown a weight to watch; a real fall is still raised as a health warning
     preds, vo2 = None, None
     if wk:
         tp, s0 = wk[0]["tp"], json.loads(wk[0]["summary"])
@@ -786,7 +789,7 @@ def _state():
       "That is how the plan shows that your volume is low for the distance and the run-up short: the limit comes from your own recent running, and no longer block has been proven yet. "
       "A longer run-up, a shorter race first, or a goal of finishing comfortably would all fit it better. Volume rises about 6% a week once you are running steadily, and it is held back after a dip."}] if (_sh := insights.shape(db.get("season") or [], goal["miles"] if goal else None)) else []) ) if db.get("setup_done") else [],
         timing=insights.timing(today, L["hrmax"] if L else None, c["sleep_7night_min_h"]) if db.get("setup_done") else None,
-        drift=insights.drift_history(today) if db.get("setup_done") else [], best_grade=best_grade, about_you={"sex": c.get("sex"), "birth_date": c.get("birth_date"), "gel_carbs_g": c.get("gel_carbs_g")},
+        drift=insights.drift_history(today) if db.get("setup_done") else [], best_grade=best_grade, youth=youth.limits(c), about_you={"sex": c.get("sex"), "birth_date": c.get("birth_date"), "gel_carbs_g": c.get("gel_carbs_g")},
         notify_set=bool(vault.get("notify_url")),
         bests=results.bests(today), aerobic=aero, steps=steps, predictions=preds, vo2=vo2, results=[{k: v for k, v in r.items() if k != "index"} for r in res[:150]],
         compliance=comp, weight=weight, can_undo=bool(db.rows("SELECT 1 FROM moves LIMIT 1")), last_move=(db.rows("SELECT a,b FROM moves ORDER BY id DESC LIMIT 1") or [None])[0], has_password=bool(db.get("app_password")), uninstall=_uninstall_ready(),
@@ -903,6 +906,9 @@ def race_save():
         return jsonify(error="The race date must be between 1990 and five years from now."), 400
     if not 0.5 <= miles <= 200:
         return jsonify(error="The distance must be between 0.5 and 200 miles."), 400
+    y = youth.limits(db.cfg())
+    if y and miles > y["race"] and day >= dt.date.today():
+        return jsonify(error=f"At {y['age']}, the longest race this app plans for is {'a half marathon' if y['race'] > 13 else '10K' if y['race'] > 6 else '5K'}."), 400
     name, prio, goal = j.get("name") or "Race", j.get("priority") or "A", j.get("goal_time") or None
     if not isinstance(name, str) or len(name) > 120:
         return jsonify(error="The race name must be text of up to 120 characters."), 400
@@ -1563,6 +1569,7 @@ def about():
     prof = db.get("profile")
     rs = db.rows("SELECT * FROM races ORDER BY date")
     goal = next((r for r in rs if r["priority"] == "A" and r["date"] >= today.isoformat()), None)
+    young = youth.limits(c)
     L = profile.limits(prof, c, goal["miles"] if goal else None, goal.get("goal_time") if goal else None) if prof else {}
     D = lambda m: engine.dist(m, c["units"])
     n_act = db.rows("SELECT COUNT(*) n, SUM(detail IS NOT NULL) d FROM activities")[0]
@@ -1807,9 +1814,17 @@ def about():
             "Marathon and longer: practise taking carbohydrate on long runs, building from 30 g an hour early in the plan to 60–70 g an hour in the last ten weeks. The long run note shows the week's target.",
             f"Race day for a half marathon or longer: {c['race_carbs_g_per_h']} g of carbohydrate an hour as a minimum, in small amounts every 15–20 minutes, with whatever you practised.",
             "Marathon: 10–12 g of carbohydrate per kg of body weight per day for the last 36–48 hours.",
+            "You are still growing: eat enough for growth and for the running, and do not try to lose weight for running. Missed or irregular periods, constant tiredness or repeated injuries are reasons to see a doctor." if young else
             "Do not train hard while eating well under what you burn. If you want to lose weight, do it early in the plan, by a small daily deficit, and stop before the race-specific phase.",
+            "No caffeine or energy drinks before running or racing: they have no place in a teenager's diet (American Academy of Pediatrics, 2011)." if young else None,
         ]),
+        ("Under 18", [
+            youth.reason(young, c["units"]),
+            f"Also: an easier week every third week, no all-out tests, at most {youth.THRESHOLD_MIN} minutes at threshold in a session, and a sleep warning when seven nights average under {youth.SLEEP_MIN_H:g} hours.",
+            "They come from your date of birth, no setting goes past them, and they ease at each birthday until 18.",
+        ] if young else []),
         ("Strength", [
+            "Learn each exercise with someone who can check your form, using body weight before adding any load." if young else None,
             "Two short sessions a week on the days shown (the day after the long run, and after the run on the midweek session day, so neither is the day before fast running), one a week in the last ten weeks, none in the last two weeks before the goal race.",
             "Strength A: squat or leg press; single-leg deadlift; calf raises with straight and bent knee; side plank.",
             "Strength B: split squat or step-up; hip thrust; hamstring curl or bridge walk-outs; then plyometrics: pogo hops, skipping for height and bounding, quick and light, with full recovery between sets.",
@@ -1833,7 +1848,7 @@ def about():
             "The app is checked with a red-team test suite organised by the OWASP Top 10, two static security scanners, a known-vulnerability audit of its libraries, and two secret scanners (gitleaks and trufflehog).",
         ]),
     ]
-    return jsonify(sections=[{"title": t, "items": [i for i in items if i]} for t, items in sec])
+    return jsonify(sections=[{"title": t, "items": [i for i in items if i]} for t, items in sec if items])
 
 
 @app.get("/api/logs")

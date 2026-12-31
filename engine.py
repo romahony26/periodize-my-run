@@ -16,6 +16,7 @@ import re
 import statistics
 
 import db
+import youth
 import jetlag
 import profile
 import recovery
@@ -318,7 +319,13 @@ def plan(st, c, L, races):
     """The week's plan. A marathon-pace long run is held back for a week when it would lift the week more than 20% above the best of the
     last three: its minimum size, not the week's target, is what lifts the total, and a week raised by 20% or more was followed by more
     injuries in one study (Damsted and colleagues, 2019). Found by running the planner on 600 real athletes' histories."""
+    c, y = youth.apply(c, st["monday"]), youth.limits(c, st["monday"])
+    too_long = [r for r in races if y and r["miles"] > y["race"] and r["date"] >= st["monday"]]
+    races = [r for r in races if r not in too_long]
     pl = _plan(st, c, L, races)
+    if y:
+        pl["why"].insert(0, youth.reason(y, c["units"]))
+        pl["why"] += [f"{r['name']} is not planned for: it is longer than this app plans for at {y['age']}." for r in too_long]
     goals = [r for r in races if r["priority"] == "A" and r["date"] >= st["monday"]]
     if len(goals) > 1 and pl["mode"] == "build":
         pl["why"].append(f"You have {len(goals)} goal races. Training can peak for only one at a time, and the nearest ({goals[0]['name']}) sets this plan: "
@@ -367,7 +374,7 @@ def _plan(st, c, L, races):
             break
     prior3 = mean(wk[-4:-1]) or 0.0
     comeback = break_return(wk)
-    age = age_on(c.get("birth_date"), mon) if c.get("birth_date") else None
+    age, young = age_on(c.get("birth_date"), mon) if c.get("birth_date") else None, youth.limits(c, mon)
     build_weeks = c["build_weeks_before_down"]
     if age and age >= 50 and not db.rows("SELECT 1 FROM settings WHERE key='build_weeks_before_down'"):
         build_weeks = min(build_weeks, 2)      # from 50, a down week every third week: recovery takes longer with age [C]
@@ -408,7 +415,7 @@ def _plan(st, c, L, races):
         mode = "return"
         why.append(f"Return week: last week was well below your recent level ({dist(half(wk[-1]), c['units'])} against {dist(half(prior3), c['units'])}). "
                    "Missed sessions are not made up.")
-    elif full >= build_weeks:
+    elif full >= build_weeks and 0.75 * mean(wk[-full:]) >= c["min_miles"]:      # below that a down week is no smaller than the week it follows, and one came every week for good
         mode = "down"
         why.append(f"Down week: {full} full weeks in a row" + (" (every third week from age 50)." if build_weeks < c["build_weeks_before_down"] else "."))
     else:
@@ -480,6 +487,8 @@ def _plan(st, c, L, races):
         if mode == "taper" and L.get("taper_shift"):
             why.append(f"Taper cut {'deeper' if L['taper_shift'] > 0 else 'lighter'} than the usual by {abs(L['taper_shift']):.0%} of your normal week: across your past races you raced better that way.")
     target = max(target, c["min_miles"])
+    if young:
+        target = min(target, young["miles"])
 
     # ---- layout ----
     # Offsets are days after the long run (0 = long run day). Days the athlete cannot run are never used.
@@ -497,7 +506,7 @@ def _plan(st, c, L, races):
         return None
 
     k1o = pick([3, 2, 4])
-    two_keys = n >= 5 and target >= 20       # under 20 miles a week two sessions and a long run alone are more than the week holds (found on real athletes' histories)
+    two_keys = n >= 5 and target >= 20 and not young       # under 20 miles a week two sessions and a long run alone are more than the week holds (found on real athletes' histories)
     k2o = pick([5, 4, 2]) if two_keys and k1o is not None else None
     two_keys = k2o is not None
     key1 = (Ld + k1o) % 7 if k1o is not None else None
@@ -511,6 +520,8 @@ def _plan(st, c, L, races):
 
     # threshold session
     t_cap = 40 if gtype in ("marathon", "half") else 30   # shorter for 5K/10K and ultra goals
+    if young:
+        t_cap = youth.THRESHOLD_MIN
     step = next((s for s in T_LADDER if s[0] > t_prev + 1), T_LADDER[-1])
     if mode in ("down", "taper") or t_prev > 45:
         step = T_LADDER[min(max(T_LADDER.index(step) - 2, 0), 4)]
@@ -524,6 +535,8 @@ def _plan(st, c, L, races):
         return "Threshold", [("d", 2, "easy"), ("r", t_n, t_rep * 60, "threshold", t_rec * 60), ("d", 2, "easy")], half(4 + t_min * 60 * tp / MI)
 
     def interval_day(zone, reps, work, rec):
+        if young:
+            reps = min(reps, 6 if work <= 120 else 4)       # 12 to 14 minutes of fast running
         return "Intervals", [("d", 2, "easy"), ("r", reps, work, zone, rec), ("d", 2, "easy")], half(4 + reps * (work * tp * ZONES[zone][0] + rec * tp * 0.7) / MI)
 
     # marathon-pace long run
@@ -584,6 +597,8 @@ def _plan(st, c, L, races):
         k1 = half(min(max(0.30 * target, 8), 13, safe))
         why.append(f"Tune-up race week: the race is short, so the week keeps most of its miles and a longer midweek run ({dist(k1, c['units'])}) stands in for the long run. "
                    "Steady weeks count for more toward the goal race than being fresh for a tune-up.")
+    if young and not hard_ok:
+        k1 = half(min(max(0.3 * target, youth.MIN_RUN), young["long"]))
     if not hard_ok:
         key1_day = ("Easy", [("d", k1, "easy")], k1)
     elif mode == "tuneup":
@@ -675,6 +690,13 @@ def _plan(st, c, L, races):
         why.append(f"Aerobic test this week: {how}. Ease up to each heart rate and hold it; never start fast and slow down. "
                    "Compare the paces with last time: the same heart rate, faster, is the proof the training is working.")
 
+    if young and hard_ok:
+        was, key1_day = key1_day, youth.fit_session(key1_day, target, young)
+        if key1_day[0] == "Easy + strides" != was[0]:
+            done["t_min"] = done["mp_mid"] = 0
+            why[:] = [w for w in why if not w.startswith(("Threshold:", "Faster intervals"))]
+            why.append("No hard session this week: it would be too much of a week this short. A few strides after an easy run keep some quickness in the legs.")
+
     # ---- assemble ----
     week = {i: {"type": "Rest", "label": "Rest", "miles": 0, "steps": None} for i in range(7)}
     week[Ld] = {"type": "Long", "label": long_day[0], "steps": long_day[1], "miles": long_day[2]}
@@ -729,7 +751,7 @@ def _plan(st, c, L, races):
     else:
         while len(slots) > 1 and rem / len(slots) < c["min_easy_run_miles"]:
             slots.pop()
-        each = min(half(rem / len(slots)), c["max_easy_run_miles"]) if slots else 0
+        each = min(half(rem / len(slots)), c["max_easy_run_miles"], max(week[Ld]["miles"], youth.MIN_RUN) if young else 99) if slots else 0
     strides_day = slots[0] if slots else None
     for s in slots:
         if each <= 0:
@@ -760,7 +782,7 @@ def _plan(st, c, L, races):
             note += " Run on legs that have not tapered, so the time will undersell your fitness by a little."
         kg = _weight()
         if a_race:
-            note += race_day_advice(kg, r["miles"], now_s)
+            note += race_day_advice(kg, r["miles"], now_s, bool(young))
         prep = {back: race_eve_advice(r["miles"], back, kg) for back in (1, 2)} if a_race else {}
         wu = 0 if r["miles"] >= 20 else 2
         cd = 1 if wu and not thru else 0       # a train-through race is warm-up and race only: the athlete's choice
@@ -787,6 +809,17 @@ def _plan(st, c, L, races):
             week[j] = {"type": "Rest", "label": "Rest", "steps": None, "miles": 0} if a_race or j == i + 1 else \
                 {"type": "Easy", "label": "Easy", "steps": [("d", 4, "easy")], "miles": 4}
 
+    if young:      # rounding, and a race week's fixed runs, can take a small week past the limit: the easy runs give the miles back
+        racing = any(d["type"] == "Race" for d in week.values())
+        others = [d for d in week.values() if d["miles"] and (d["type"] == "Easy" or racing and d["type"] != "Race")]
+        while others and sum(d["miles"] for d in week.values()) > young["miles"]:
+            d = max(others, key=lambda x: x["miles"])
+            if d["miles"] > youth.MIN_RUN:
+                m = d["miles"] - 0.5
+                d.update(type="Easy", label="Easy", miles=m, steps=[("d", m, "easy")])
+            else:
+                d.update(type="Rest", label="Rest", miles=0, steps=None)
+                others.remove(d)
     for j in c.get("blocked_days") or []:        # a race week's fixed layout (sharpener, shakeout) must not use a day the athlete cannot run
         if 0 <= j <= 6 and week[j]["type"] != "Race" and week[j]["miles"]:
             week[j] = {"type": "Rest", "label": "Rest", "steps": None, "miles": 0, "note": ""}
@@ -866,13 +899,15 @@ def race_eve_advice(miles, back, kg):
     return ""
 
 
-def race_day_advice(kg, miles=26.2, predicted_s=0):
+def race_day_advice(kg, miles=26.2, predicted_s=0, young=False):
     """Race-day reminders that follow the research: caffeine, drinking, painkillers, shoes; for ultras, steady fuelling and sleep.
     Each one is something to have tried in training."""
     mg = f" (about {round(kg * 3 / 25) * 25} mg for you)" if kg else ""
     out = (f" Optional: caffeine at about 3 mg per kg{mg} an hour before, only if you have tried it in training. Drink to thirst, not by schedule."
            " No ibuprofen or similar painkillers before or during" + (": in an ultra trial it raised the rate of kidney injury." if miles > 26.3 else ".") +
            " Race in shoes you have already run in at race pace.")
+    if young:      # caffeine has no place in the diet of children and adolescents (American Academy of Pediatrics, 2011)
+        out = out[out.index(" Drink to thirst"):]
     if miles > 26.3:
         out += (" Eat from the start and keep eating: at least 30 to 50 g of carbohydrate an hour, more if your gut is trained to it."
                 " Start slower than feels necessary: the fastest ultra runners pace most evenly, and the legs, not the lungs, usually decide the end.")

@@ -6,6 +6,7 @@ every year on the account without downloading every file.
 import datetime as dt
 
 import db
+import youth
 
 MI = 1609.344
 
@@ -195,17 +196,24 @@ def limits(prof, c, goal_miles, goal_time=None):
         long_spec, spec_weeks = min(max(0.42 * peak, 16), 22), 18
     else:   # ultra: longer long runs, run easy
         long_spec, spec_weeks = min(max(0.45 * peak, 18), 28), 16
+    young, long_base, long_floor = youth.limits(c), round(long_spec) - 3, max(round(0.45 * long_spec), 5)
+    if young:
+        if young["miles"] <= peak:
+            peak, peak_why = young["miles"], f"the most this app plans at {young['age']}, whatever your history or goal"
+        long_spec = min(long_spec, young["long"])
+        long_base, long_floor = max(round(long_spec) - 1, 3), 3
+    override = youth.apply(c).get("peak_miles_override")
     hr = c.get("hrmax") or prof.get("hrmax_observed") or 185
     return {
-        "peak_why": "the peak week you set" if c.get("peak_miles_override") else peak_why,
+        "peak_why": "the peak week you set" if override else peak_why,
         "weeks_unbroken": prof.get("weeks_unbroken"),
         # learned from the athlete's own record (respond.py): shown, but only applied when switched on, as both rest on few data points
         "taper_shift": ((db.get("response") or {}).get("taper") or {}).get("shift", 0.0) if c.get("apply_learned") else 0.0,
         "emphasis": ((db.get("response") or {}).get("emphasis") or {}).get("kind") if c.get("apply_learned") else None,
         "past_miles": faded_all(prof, prof.get("proven8_3y") or 0.0, prof.get("proven8_all") or 0.0),
         "proven_miles": prof.get("proven8_year") or prof.get("proven8_3y") or prof.get("best8_3y") or prof["recent8"],
-        "peak_miles": c.get("peak_miles_override") or peak, "base_cap_miles": round(0.9 * (c.get("peak_miles_override") or peak)),
-        "long_run_cap_specific": round(long_spec), "long_run_cap_base": round(long_spec) - 3, "long_run_floor": max(round(0.45 * long_spec), 5),
+        "peak_miles": override or peak, "base_cap_miles": round(0.9 * (override or peak)),
+        "long_run_cap_specific": round(long_spec), "long_run_cap_base": long_base, "long_run_floor": long_floor,
         "specific_weeks": spec_weeks, "hrmax": hr, "easy_hr_max": round(0.76 * hr), "steady_hr_max": round(0.82 * hr),
         "threshold_hr_cap": round(0.89 * hr), "marathon_hr_band": [round(0.825 * hr / 5) * 5, round(0.875 * hr / 5) * 5],
         "easy_hr_band": [round(0.72 * hr / 5) * 5, round(0.775 * hr / 5) * 5],

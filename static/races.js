@@ -1,6 +1,6 @@
 /* Races, the pace plan and the preference forms. One of the page scripts; see index.html for the order they load in (they share one scope). */
 function raceForm(){return `<div class="row"><div><label for="rn">Race name</label><input id="rn" placeholder="Race name"></div><div><label for="rd">Date</label><input id="rd" type="date"></div>
-  <div><label for="rm">Distance</label><select id="rm">${DIST.map(d=>`<option value="${d[1]}" ${d[0]==='Marathon'?'selected':''}>${d[0]}</option>`).join('')}<option value="c">Other (miles)</option></select></div>
+  <div><label for="rm">Distance</label><select id="rm">${DIST.filter(d=>!S.youth||d[1]<=S.youth.race).map(d=>`<option value="${d[1]}" ${d[0]===(S.youth?'5K':'Marathon')?'selected':''}>${d[0]}</option>`).join('')}<option value="c">Other (miles)</option></select></div>
   <div><label for="rp">Importance</label><select id="rp"><option value="A">Goal race</option><option value="B">Tune-up race</option><option value="C">Train through (no taper)</option></select></div>
   <div><label for="rg">Goal time (optional)</label><input id="rg" placeholder="3:00:00" size="8"></div><button class="btn" id="radd">Add race</button></div>`}
 function raceRead(){let m=$('#rm').value;if(m==='c')m=prompt('Distance in miles?');return {name:$('#rn').value,date:$('#rd').value,miles:parseFloat(m),priority:$('#rp').value,goal_time:$('#rg').value}}
@@ -49,7 +49,7 @@ function gotoHours(){MORE=false;SEL=null;view='settings';STAB='train';render();s
   setTimeout(()=>{const e=$('#hours');if(!e)return;e.scrollIntoView({block:'center',behavior:'smooth'});e.style.boxShadow='0 0 0 3px var(--brand)';setTimeout(()=>{e.style.boxShadow='none'},1800)},60)}
 function rwRead(p){const a=$('#'+p+'from').value,b=$('#'+p+'to').value;if(a===''&&b==='')return null;const w=[a===''?0:+a,b===''?23:+b];return w[0]>w[1]?false:w}
 function prefs(s){return `<div class="fgrid"><div><label for="units">Distances in</label><select id="units">${opt('mi','Miles',s.units)}${opt('km','Kilometres',s.units)}</select></div>
-  <div><label for="run_days">Running days a week</label><select id="run_days">${[3,4,5,6].map(n=>opt(n,n,s.run_days)).join('')}</select></div>
+  <div><label for="run_days">Running days a week</label><select id="run_days">${[3,4,5,6].filter(n=>!S.youth||n<=S.youth.run_days).map(n=>opt(n,n,s.run_days)).join('')}</select></div>
   <div><label for="long_day">Long run day</label><select id="long_day">${DOW.map((d,i)=>opt(i,d,s.long_day)).join('')}</select></div>
   <div><label for="week_start">Week starts on</label><select id="week_start">${DOW.map((d,i)=>opt(i,d,s.week_start)).join('')}</select></div>
   <div><label for="run_time">Daily sync time</label><input id="run_time" type="time" value="${s.run_time}"><p class="xs mute hint">Set it for after you usually wake and your watch has synced, so last night's sleep is counted.</p></div></div>

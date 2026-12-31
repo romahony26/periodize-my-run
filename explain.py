@@ -108,7 +108,7 @@ def build(c, prof, races, L, today=None):
     age = engine.age_on(c.get("birth_date"), mon) if c.get("birth_date") else None
     every = min(c["build_weeks_before_down"], 2) if age and age >= 50 else c["build_weeks_before_down"]
     add("Down weeks", f"After {every} full weeks, a week at 75%.",
-        (f"You are {age}. " if age else "Your date of birth is not set. ") + ("From 50 the down week comes every third week." if age and age >= 50 else "From 50 it would come every third week."),
+        (f"You are {age}. " if age else "Your date of birth is not set. ") + (f"Under 18 it comes after {every} full weeks." if age and age < 18 else "From 50 the down week comes every third week." if age and age >= 50 else "From 50 it would come every third week."),
         "A coaching convention; recovery slows with age (Tanaka and Seals, 2008, for the decline in performance), but no trial fixes the rhythm.")
     add("Day-to-day tuning", "Each morning the day's fast paces are eased, or the session becomes an easy run, if your recovery signs are poor. Easy runs are left alone.",
         f"The signs are last night's sleep, three nights of sleep, your 7-day heart-rate variability and resting heart rate against your own normal range, and unusually heavy days on your feet. "
