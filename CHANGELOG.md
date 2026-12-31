@@ -3,6 +3,13 @@
 Every version of Periodize, newest first. Each entry says what was added, changed, removed or fixed.
 The app's Change log page is drawn from this file.
 
+## 2.10.5-beta.18 - 2026-12-31
+### Added
+- Club days. "Which days can you run?" now offers Own run, Club, Maybe or Can't run for each day. A club session counts as one of the week's hard sessions, so the plan sets fewer of its own (none for a runner under 18), keeps the days around it easy and never moves it. Its distance is learned from what you usually run on that weekday (4 miles until there are two to go on). Nothing is sent to the watch for it. Its note says when to take it easier: a recovery or lighter week, a race close by, or poor recovery signs that morning.
+
+### Fixed
+- Under 18, a race trained through on a rest day could make a sixth running day. Another day now rests instead.
+
 ## 2.10.5-beta.17 - 2026-12-31
 ### Added
 - A copy can be started without an app password (PERIODIZE_NO_PASSWORD=1 in its service file), for use on a home network. Anyone on that network can then open it. It answers only devices with a private address, never a request relayed by a proxy; it cannot be switched on from the page, a setting or a backup; and setting a password ends it. Without it nothing changes: the app still refuses to run on the network with no password.

@@ -378,7 +378,8 @@ def adjust():
             log.error("Met Éireann warnings failed\n%s", traceback.format_exc())
     if row and (c["daily_adjust"] or c.get("heat_adjust")):
         steps = json.loads(row[0]["steps"]) if row[0]["steps"] else []
-        fast = row[0]["type"] != "Race" and any((s[0] == "d" and s[2] in engine.QUALITY) or s[0] == "r" for s in steps)
+        club = engine.is_club(row[0])
+        fast = club or row[0]["type"] != "Race" and any((s[0] == "d" and s[2] in engine.QUALITY) or s[0] == "r" for s in steps)
         # the "Daily adjustment" slider: 100 is the full rules, lower values ease paces less and need more warning signs before a
         # session becomes an easy run, and 0 leaves the session alone
         dyn = c["readiness_response"] if c["daily_adjust"] else 0       # with only the weather switched on, recovery changes nothing
@@ -392,6 +393,10 @@ def adjust():
             adj.update({"easy": True, "slow": 0.0, "advice": "Changed to an easy run today because " +
                         ("several warning signs agree." if enough else "a warning sign has lasted three mornings.") +
                         " The session comes back once you have recovered."})
+            if club:
+                adj["advice"] = "Club today: run it easy, or give it a miss. " + ("Several warning signs agree." if enough else "A warning sign has lasted three mornings.")
+        elif adj and club:
+            adj = None          # its paces are the coach's: there is nothing here to ease
         # inside the weeks after an illness, any warning sign eases the long run and turns a session into easy running: a relapse
         # costs far more than a gentle few days (see PRINCIPLES.md, illness)
         # the slider also sets how many points it takes: 1 at 100%, up to 4 at 25%, and none at 0%
@@ -413,7 +418,9 @@ def adjust():
                               "The session comes back once they are.")}
             if cap:
                 adj["miles"] = cap
-        h = heat.at(today, heat.run_hour(today)) if c.get("heat_adjust") and fast else None
+            if club:
+                adj["advice"] = "Club today: run it easy, or give it a miss, " + ("because you have reported pain on more than one day this week." if ps["active"] else "because you are still recovering from an illness.")
+        h = heat.at(today, heat.run_hour(today)) if c.get("heat_adjust") and fast and not club else None
         if h and not (adj and adj.get("easy")):
             say = f"the forecast at {h['hour']}:00 is {h['temp']}°C with a dew point of {h['dew']}°C"
             if h["pct"] is None:

@@ -109,7 +109,7 @@ class Cookies(SecureCookieSessionInterface):
 app.session_interface = Cookies()
 app.config.update(SESSION_COOKIE_SAMESITE="Strict", SESSION_COOKIE_HTTPONLY=True)
 SETTINGS = ["units", "long_day", "run_days", "strength", "run_time", "push_enabled", "push_days", "easy_target", "daily_adjust", "readiness_response",
-            "hrmax", "peak_miles_override", "weekly_increase", "volume_boost", "detail_weeks", "blocked_days", "maybe_days", "notify_url", "weeks_ahead",
+            "hrmax", "peak_miles_override", "weekly_increase", "volume_boost", "detail_weeks", "blocked_days", "maybe_days", "club_days", "notify_url", "weeks_ahead",
             "aero_test", "aero_test_weeks", "aero_runs", "aero_format", "forecast_completion", "week_start", "apply_learned", "easy_run_miles", "routine_weeks"]
 
 
@@ -133,6 +133,7 @@ VALID = {
     "forecast_completion": lambda v: v is None or _is_num(v, 0.5, 1),
     "easy_run_miles": lambda v: v is None or _is_num(v, 3, 12), "routine_weeks": lambda v: isinstance(v, bool),
     "blocked_days": lambda v: isinstance(v, list) and len(v) <= 6 and len(set(map(str, v))) == len(v) and all(_is_int(x, 0, 6) for x in v),
+    "club_days": lambda v: isinstance(v, list) and len(v) <= 4 and len(set(map(str, v))) == len(v) and all(_is_int(x, 0, 6) for x in v),
     "maybe_days": lambda v: isinstance(v, list) and len(v) <= 6 and len(set(map(str, v))) == len(v) and all(_is_int(x, 0, 6) for x in v),
     "notify_url": lambda v: v is None or (isinstance(v, str) and len(v) <= 500),
 }
@@ -1196,9 +1197,11 @@ def _makeup_refusal(a, b, today):
     yday = (dt.date.fromisoformat(today) - dt.timedelta(days=1)).isoformat()
     if {a, b} != {yday, today}:
         return "Only today and future days can be moved, or yesterday's missed run onto today."
-    p = db.rows("SELECT type FROM plan WHERE date=?", (yday,))
+    p = db.rows("SELECT type,label FROM plan WHERE date=?", (yday,))
     if not p or p[0]["type"] in (None, "Rest", "Race"):
         return "Yesterday had no run to move."
+    if engine.is_club(p[0]):
+        return "A club session cannot be made up on another day."
     if _ran_on(yday):
         return "You ran yesterday, so there is nothing to make up."
     if _ran_on(today):

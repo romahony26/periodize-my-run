@@ -9,6 +9,7 @@ import json
 import assess
 import db
 import engine
+import youth
 
 
 def _goal_seconds(text):
@@ -79,8 +80,9 @@ def build(c, prof, races, L, today=None):
     # ---- hard sessions
     n = max(2, min(int(c["run_days"]), 6, 7 - len(c.get("blocked_days") or []) - len([j for j in c.get("maybe_days") or [] if j not in (c.get("blocked_days") or [])])))
     em = resp.get("emphasis") or {}
-    add("Hard sessions each week", ("Two, plus the long run" if n >= 5 else "One, plus the long run") + f", on {n} running days. Hard days are never back to back."
-        + (" Before the race-specific phase, every other week has one, with the second day run easy." if em.get("kind") == "miles" and n >= 5 else ""),
+    club, most = len(c.get("club_days") or []), 2 if n >= 5 and not youth.limits(c) else 1
+    add("Hard sessions each week", ("Two" if max(most, club) == 2 else "One" if max(most, club) == 1 else str(club)) + ", plus the long run" + (f", {club} of them with your club" if club else "") + f", on {n} running days. Hard days are never back to back."
+        + (" Before the race-specific phase, every other week has one, with the second day run easy." if em.get("kind") == "miles" and n >= 5 and not club else ""),
         em.get("text") or "There is not enough history yet to tell whether you respond more to miles or to hard running.",
         "The fastest marathon runners train more, almost all of it easy (Muniz-Pumares and colleagues, 2024). People differ in how they respond to the same training "
         "(Hecksteden and colleagues, 2015), and those who do not respond to one dose respond to more (Montero and Lundby, 2017). The comparison of your own blocks is an "
