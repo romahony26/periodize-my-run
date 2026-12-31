@@ -3,6 +3,10 @@
 Every version of Periodize, newest first. Each entry says what was added, changed, removed or fixed.
 The app's Change log page is drawn from this file.
 
+## 2.10.5-beta.17 - 2026-12-31
+### Added
+- A copy can be started without an app password (PERIODIZE_NO_PASSWORD=1 in its service file), for use on a home network. Anyone on that network can then open it. It answers only devices with a private address, never a request relayed by a proxy; it cannot be switched on from the page, a setting or a backup; and setting a password ends it. Without it nothing changes: the app still refuses to run on the network with no password.
+
 ## 2.10.5-beta.16 - 2026-12-31
 ### Added
 - Limits for a runner under 18, from the date of birth. They cap the week (25 miles at 15), the longest run (8 miles) and the race distance (10K at 15), with at most five running days, one harder session a week, shorter sessions, an easier week every third week and no all-out tests. A short-sleep warning comes sooner. The advice leaves out caffeine and losing weight, and body weight is not shown. No setting goes past the limits, and they ease with each birthday until 18. Nothing changes for adults. Principle 128; five references. The numbers are this project's cautious choice: no study sets them.

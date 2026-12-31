@@ -194,6 +194,22 @@ def _host_ok(host):
         return host in _allowed_hosts()
 
 
+def _no_password():
+    """Was this copy started to run without an app password? Only whoever controls the service can choose that: it is read from the
+    environment (PERIODIZE_NO_PASSWORD=1), never from the database, a request or a backup. Setting a password ends it."""
+    return os.environ.get("PERIODIZE_NO_PASSWORD") == "1" and not db.get("app_password") and not db.get("always_login")
+
+
+def _home_network():
+    """Did the request come straight from a private address (the home network or its VPN)? A relayed one could be from anywhere."""
+    if any(h in request.headers for h in PROXY_HEADERS):
+        return False
+    try:
+        return ipaddress.ip_address(request.remote_addr or "").is_private
+    except ValueError:
+        return False
+
+
 SESSION_LIFETIME = dt.timedelta(days=90)
 MAX_SESSIONS = 50
 
@@ -246,6 +262,8 @@ def guard():
     if request.method != "GET" and request.headers.get("X-Requested-With") != "periodize":
         return jsonify(error="bad request"), 400       # every write, local or not, must come from the app's own page
     if request.path == "/api/auth" or _local():
+        return None
+    if _no_password() and _home_network():
         return None
     if not db.get("app_password"):
         return jsonify(auth="no_password"), 401
@@ -1886,7 +1904,7 @@ def main():
         _lock_file(lock)                                     # one copy only, or workouts would be sent twice
     except OSError:
         sys.exit("Periodize My Run is already running.")
-    if a.host not in ("127.0.0.1", "localhost", "::1") and not db.get("app_password"):
+    if a.host not in ("127.0.0.1", "localhost", "::1") and not db.get("app_password") and not _no_password():
         sys.exit("Refusing to listen on the network without an app password. Run: python web.py --set-password")
     key = vault.get("secret_key")          # the key that signs login cookies is kept encrypted, like the other secrets
     if not key:

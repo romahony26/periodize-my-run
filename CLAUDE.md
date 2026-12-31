@@ -46,6 +46,7 @@ Checks are tiered so a beta is quick:
 - Run `./check.sh quick` for everything except the browser tests. Install the hook with `tools/install_hooks.sh` (once per clone).
 
 A second copy for another runner runs on the same Pi as `periodize-my-run-2` (port 8325, data `~/.periodize-my-run-2`, key `~/.config/periodize-my-run-2`).
-It shares only the Python environment and launcher in `/opt/periodize-my-run`. Update it after the main one: `python tools/deploy.py --instance 2`.
+It shares only the Python environment and launcher in `/opt/periodize-my-run`. It runs without an app password at the owner's request (`PERIODIZE_NO_PASSWORD=1` in its unit).
+Update it after the main one: `python tools/deploy.py --instance 2`.
 
 The tests are not in git; `deploy.py` archives them to `../test-archive/`.
