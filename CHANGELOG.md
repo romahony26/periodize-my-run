@@ -3,6 +3,10 @@
 Every version of Periodize, newest first. Each entry says what was added, changed, removed or fixed.
 The app's Change log page is drawn from this file.
 
+## 2.10.5-beta.23 - 2027-01-01
+### Changed
+- Today's paces are eased for the wind and heat at the hour it is now, not at the hour you usually run. Each hourly sync looks again until you have run, so a calm midday is not eased for a windy evening, and the easing comes in if the wind is forecast to pick up later. The workout is sent again only when the easing changes by 1% or more. Safety warnings still use your usual hour.
+
 ## 2.10.5-beta.22 - 2027-01-01
 ### Changed
 - The fast parts of a session (intervals, tempo, race pace) now use lap pace on the watch: the target is checked against your average pace for that repeat, not your pace at that instant, which jumps about. Coming sessions are sent again once. Easy running is unchanged. If any watch on the Garmin account is an older one that may not understand lap pace, ordinary pace targets are kept.

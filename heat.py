@@ -3,7 +3,8 @@ your watch's.
 
   - Weather comes from Open-Meteo (open-meteo.com: free, no account, no key). The only thing sent is your rough location, rounded to
     0.1 degrees (about 10 km), taken from the start of your latest outdoor run with GPS. Nothing else about you is sent.
-  - The forecast is read for the hour you usually start running (the median start hour of your runs in the last four weeks).
+  - Today's paces are set by the weather at the hour it is now, looked at again every hourly sync until you have run (today_hour). Coming
+    days and safety warnings use the hour you usually start running (the median start hour of your runs in the last four weeks).
   - For each coming day the plan also shows the best hour to start, between sunrise and an hour before sunset: a dry hour if there is
     one, then the hour that costs least pace for the weather (heat and wind together), then the one nearest your usual hour.
   - A running window (earliest and latest start hour, in Settings; one for weekdays and optionally one for weekends) narrows those hours, and holds the hour used for today's heat easing
@@ -182,6 +183,41 @@ def run_hour(today=None):
     h = int(statistics.median(hours)) if hours else 8
     w = window(today)
     return min(max(h, w[0]), w[1]) if w else h
+
+
+def today_hour(today, now=None):
+    """The hour whose weather sets today's paces: the hour today's run started once it is done, otherwise the hour it is now (the next one
+    from half past), held inside your running window. So a calm noon is not eased for a windy evening, and each hourly sync looks again."""
+    off = (db.get("heat_forecast") or {}).get("offset")
+    here = dt.timezone(dt.timedelta(seconds=off)) if off is not None else None      # the clock where the forecast is, as in day_plan
+    row = db.rows("SELECT start FROM activities WHERE sport='running' AND date=? ORDER BY dist_m DESC LIMIT 1", (today.isoformat(),))
+    if row:
+        try:
+            t = dt.datetime.fromisoformat(str(row[0]["start"]).replace(" ", "T"))
+            return (t.replace(tzinfo=dt.UTC) if t.tzinfo is None else t).astimezone(here).hour
+        except ValueError:
+            return run_hour(today)
+    now = now or dt.datetime.now(dt.UTC).astimezone(here)
+    h = min(now.hour + (now.minute >= 30), 23)
+    w = window(today)
+    return min(max(h, w[0]), w[1]) if w else max(h, FALLBACK_DAY[0])
+
+
+CHANGE_PCT = 1.0             # a later hour must change today's allowance by this much before the workout on the watch is changed
+
+
+def for_today(today):
+    """The weather today's paces are set by (as `at`), looked at afresh each sync. The figure already in use is kept while a later hour is
+    within CHANGE_PCT of it, so the workout is not sent again every hour for nothing."""
+    h = at(today, today_hour(today))
+    was = db.get("heat_today") or {}
+    old = was.get("h") if was.get("date") == today.isoformat() else None
+    if h and old and h["pct"] is not None and old["pct"] is not None and bool(h["wind_pct"]) == bool(old["wind_pct"]) \
+            and abs(h["pct"] - old["pct"]) < CHANGE_PCT and abs(h["wind_pct"] - old["wind_pct"]) < CHANGE_PCT:
+        return old
+    if h:
+        db.put("heat_today", {"date": today.isoformat(), "h": h})
+    return h
 
 
 def forecast(force=False, cached_only=False):

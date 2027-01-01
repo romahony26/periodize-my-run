@@ -421,7 +421,7 @@ def adjust():
                 adj["miles"] = cap
             if club:
                 adj["advice"] = "Club today: run it easy, or give it a miss, " + ("because you have reported pain on more than one day this week." if ps["active"] else "because you are still recovering from an illness.")
-        h = heat.at(today, heat.run_hour(today)) if c.get("heat_adjust") and fast and steps else None
+        h = heat.for_today(today) if c.get("heat_adjust") and fast and steps else None
         if h and not (adj and adj.get("easy")):
             say = f"the forecast at {h['hour']}:00 is {h['temp']}°C with a dew point of {h['dew']}°C"
             if h["pct"] is None:
