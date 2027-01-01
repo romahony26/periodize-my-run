@@ -73,4 +73,4 @@ def fit_session(day, target, y):
 def reason(y, units="mi"):
     d = (lambda m: f"{m * 1.609344:.0f} km") if units == "km" else (lambda m: f"{m} miles")
     return (f"Limits for age {y['age']}: at most {d(y['miles'])} a week, a longest run of {d(y['long'])}, {y['run_days']} running days and one harder session a week. "
-            "Club and school runs count toward these. Mark club days in Settings and that session is the week's hard one. [P]")
+            "Club and school runs count toward these. Mark club days in Settings and the week's hard session goes on one of them: club's session or the plan's, never both. [P]")

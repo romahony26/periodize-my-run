@@ -298,7 +298,7 @@ def reshuffle(today=None):
     for i in range((today - mon).days):
         d = mon + dt.timedelta(days=i)
         p = plan.get(d)
-        if not p or p["type"] != "Key" or not p["steps"] or ran(d) or any(a <= d <= b for a, b in off):
+        if not p or p["type"] != "Key" or engine.is_club(p) or not p["steps"] or ran(d) or any(a <= d <= b for a, b in off):
             continue
         k = d.isoformat()
         if k in moved and (moved[k] is None or (plan.get(dt.date.fromisoformat(moved[k])) or {}).get("source") == "reshuffled"):
@@ -396,8 +396,8 @@ def adjust():
                         " The session comes back once you have recovered."})
             if club:
                 adj["advice"] = "Club today: run it easy, or give it a miss. " + ("Several warning signs agree." if enough else "A warning sign has lasted three mornings.")
-        elif adj and club:
-            adj = None          # its paces are the coach's: there is nothing here to ease
+        elif adj and club and not steps:
+            adj = None          # planned before club days carried a session: there is nothing here to ease
         # inside the weeks after an illness, any warning sign eases the long run and turns a session into easy running: a relapse
         # costs far more than a gentle few days (see PRINCIPLES.md, illness)
         # the slider also sets how many points it takes: 1 at 100%, up to 4 at 25%, and none at 0%
@@ -421,7 +421,7 @@ def adjust():
                 adj["miles"] = cap
             if club:
                 adj["advice"] = "Club today: run it easy, or give it a miss, " + ("because you have reported pain on more than one day this week." if ps["active"] else "because you are still recovering from an illness.")
-        h = heat.at(today, heat.run_hour(today)) if c.get("heat_adjust") and fast and not club else None
+        h = heat.at(today, heat.run_hour(today)) if c.get("heat_adjust") and fast and steps else None
         if h and not (adj and adj.get("easy")):
             say = f"the forecast at {h['hour']}:00 is {h['temp']}°C with a dew point of {h['dew']}°C"
             if h["pct"] is None:

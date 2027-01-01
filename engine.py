@@ -91,8 +91,10 @@ def warmup_rest(day):
 def short(day, units="mi"):
     """A few words for the calendar: the heart of the session, without paces."""
     steps = day.get("steps") or []
+    if is_club(day):
+        return "club or " + short(dict(day, label=""), units) if steps else "club"
     if not steps:
-        return "club" if is_club(day) else ""
+        return ""
     hs = [s for s in steps if s[0] == "h"]
     for s in steps:
         if s[0] == "r":
@@ -211,7 +213,7 @@ def routine_lapse(st, c):
 
 
 PURPOSE = {
-    "Club session": "Training with your club, set by your coach. It counts as a hard day, so the days around it are easy.",
+    "Club session": "One of the two, never both: the session your club sets, or the one planned here if you do not go. It counts as a hard day, so the days around it are easy.",
     "Long run": "Endurance: the long run builds the fuel stores, the fat burning and the leg resilience that decide the last third of a long race. Easy enough to talk.",
     "Long run with marathon pace": "Race rehearsal: marathon pace on legs that are already tired, with race fuelling. The most specific session for a marathon, so it is rare and well spaced.",
     "Threshold": "Raises the pace you can hold for about an hour, the best single predictor of race times from 10K to the marathon. Comfortably hard: you could say a short sentence.",
@@ -258,7 +260,7 @@ def faster_miles(days, tp):
                 out += x[1] * x[2] * tp * ZONES[x[3]][0] / MI
             elif x[0] == "rd":
                 out += x[1] * x[2] / MI
-            elif x[0] == "h" and d.get("label") == "Aerobic run by heart rate":
+            elif x[0] == "h" and "erobic run by heart rate" in (d.get("label") or ""):
                 out += x[1]
     return out
 
@@ -351,7 +353,7 @@ CLUB_MILES = 4.0              # what a club session is taken to cover until ther
 
 
 def is_club(day):
-    return day.get("label") == CLUB
+    return str(day.get("label") or "").startswith(CLUB)      # "Club session or threshold": the second half is for a day without the club
 
 
 def club_miles(weekday, today=None):
@@ -367,12 +369,12 @@ def club_miles(weekday, today=None):
 
 def club_note(mode, nth, young):
     if mode in ("recover", "postrace", "return", "routine"):
-        return "Tell the coach this is an easier week for you, and run it easy."
+        return "An easier week: tell the coach, and run the club session easy. Not going? Do the easy run planned here instead."
     if mode in ("taper", "race", "down"):
-        return "A lighter week: do about half of the hard part, and jog the rest."
+        return "A lighter week: at club do about half of the hard part, and jog the rest. Not going? Do the run planned here instead."
     if young and nth > 0:
-        return "One hard session a week is enough at your age, and you already have it: ask the coach for the easier version of this one."
-    return "Your coach sets this one. It is not sent to your watch: record it as a run and it counts toward your week."
+        return "One hard session a week is enough at your age, and you already have it: ask the coach for the easier version of this one. Not going? Do the easy run planned here instead."
+    return "Going to club? Do the session your coach sets and leave this one. Not going? Do the session planned here. One or the other, never both."
 
 
 def _plan(st, c, L, races):
@@ -538,9 +540,11 @@ def _plan(st, c, L, races):
         return None
 
     two_ok = n >= 5 and target >= 20 and not young       # under 20 miles a week two sessions and a long run alone are more than the week holds (found on real athletes' histories)
-    own = max((2 if two_ok else 1) - len(club), 0)            # sessions left for the plan to set once the club's are counted
-    k1o = pick([3, 2, 4] + ([5] if club else [])) if own else None
-    k2o = pick([5, 4, 2]) if own == 2 and k1o is not None else None
+    club.sort(key=lambda o: (o in (1, 6), o))      # the plan's own sessions go on the club days first, one clear of the long run before one beside it
+    k1o = club[0] if club else pick([3, 2, 4])
+    k2o = None
+    if two_ok and k1o is not None:
+        k2o = club[1] if len(club) > 1 else pick([3, 2, 4, 5] if club else [5, 4, 2])
     two_keys = k2o is not None
     key1 = (Ld + k1o) % 7 if k1o is not None else None
     key2 = (Ld + k2o) % 7 if k2o is not None else None
@@ -619,7 +623,6 @@ def _plan(st, c, L, races):
         long_day = ("Long run", [("d", lr, "easy")], lr)
 
     # first key session: race-specific work
-    said = len(why)
     medium_long = gtype in ("marathon", "half", "ultra") and mode == "build"
     k1 = half(min(max((0.25 if medium_long else 0.21) * target, 8 if medium_long else 5), 14))       # a midweek medium-long run for the longer goals [C]
     mp_ready = t_prev >= 15 or st["prev_mp_mid"] >= 3
@@ -675,13 +678,10 @@ def _plan(st, c, L, races):
         why.append(f"Aerobic run by heart rate: {dist(m_, c['units'])} at {lthr}–{lthr + 5} bpm. Hold the heart rate and let the pace float; slow down rather than let it rise. "
                    "The heart rate moves up 5 only when you can run 10 miles there without the pace fading.")
 
-    if club and key1 is None:      # the club's session is the week's session: nothing of the plan's own is done, or said to be
-        done.update(t_min=0, mp_mid=0, lthr_mi=0)
-        del why[said:]
     if club:
         names = " and ".join(DAY_NAMES[(Ld + o) % 7] for o in club)
-        why.append(f"Club on {names}: " + ("counted as the week's hard running, so the plan adds no session of its own." if key1 is None
-                                            else "counted as one of the week's hard sessions, so the plan sets only one of its own."))
+        why.append(f"Club on {names}: the plan's own hard running goes on the same day, as the session to do if you do not go to club. One or the other, never both"
+                   + ("." if len(club) > 1 or not two_keys else ", and the plan sets one more session on another day."))
         if young and len(club) > 1:
             why.append(f"{len(club)} club sessions a week is more hard running than this app would plan at {young['age']}: make one of them easy.")
         if any(o in (1, 6) for o in club):
@@ -712,7 +712,7 @@ def _plan(st, c, L, races):
                    "so before the race-specific phase every other week puts that day into easy running. The week's distance is unchanged.")
     # the monthly Aerobic test replaces the second session (or the first, with one session a week): rested, flat, windless if possible
     test_due = c.get("aero_test", True) and mode in ("build", "down") and not through and (mon.toordinal() // 7) % max(int(c.get("aero_test_weeks", 4)), 2) == 0
-    if test_due and target >= 15 and (key1 is not None or not club):
+    if test_due and target >= 15 and (not club or two_keys and k2o not in club):      # never on a club day: a test needs the day to itself
         short = c.get("aero_format", "short") != "original"
         if short:
             # the athlete's shorter version: one-mile stages run continuously, then 500 m all out (which also checks maximum heart rate)
@@ -746,15 +746,19 @@ def _plan(st, c, L, races):
     # ---- assemble ----
     week = {i: {"type": "Rest", "label": "Rest", "miles": 0, "steps": None} for i in range(7)}
     week[Ld] = {"type": "Long", "label": long_day[0], "steps": long_day[1], "miles": long_day[2]}
-    if key1 is not None and mode != "routine":
+    if key1 is not None and mode != "routine" and not club:
         week[key1] = {"type": "Key" if key1_day[0] != "Easy" else "Easy", "label": key1_day[0], "steps": key1_day[1], "miles": key1_day[2]}
     for nth, o in enumerate(club):
         d_ = (Ld + o) % 7
-        week[d_] = {"type": "Key", "label": CLUB, "steps": None, "miles": min(club_miles(d_), young["long"] if young else 8), "note": club_note(mode, nth, young)}
+        alone = (key1_day if nth == 0 else key2_day if nth == 1 and two_keys else None) if hard_ok else None
+        if not alone:      # no hard session left to set, or not a week for one: an easy run about as long as club usually is
+            m = min(club_miles(d_), young["long"] if young else 8)
+            alone = ("Easy + strides", [("d", m, "easy"), ("strides", 6)], m) if hard_ok else ("Easy run", [("d", m, "easy")], m)
+        week[d_] = {"type": "Key", "label": f"{CLUB} or {alone[0][0].lower() + alone[0][1:]}", "steps": list(alone[1]), "miles": alone[2], "note": club_note(mode, nth, young)}
     if any(o in (1, 6) for o in club) and long_day[0] == "Long run":
         week[Ld]["steps"] = [("d", long_day[2], "easy")]
-    slots = list(easy_slots) + ([key1] if key1 is not None and mode == "routine" else [])
-    if two_keys:
+    slots = list(easy_slots) + ([key1] if key1 is not None and mode == "routine" and not club else [])
+    if two_keys and k2o not in club:
         if key2_day:
             week[key2] = {"type": "Key", "label": key2_day[0], "steps": key2_day[1], "miles": key2_day[2]}
         else:
@@ -903,7 +907,7 @@ def _plan(st, c, L, races):
         why.append("Maybe days get an optional easy run. The long run and the quality sessions are kept to days you are sure of, so a day that falls through never costs the week its key runs.")
     # the second session sits on the midweek session day, after the run: lifting the day before a fast session blunts it, and the day after the
     # long run is two days clear of the next one [P]
-    strength = {(Ld + 1) % 7: "Strength A", key1 if key1 is not None else (Ld + next((o for o in club if o not in (1, 6)), 4)) % 7: "Strength B"} if c["strength"] and mode != "race" and (wtr is None or wtr > 2) else {}
+    strength = {(Ld + 1) % 7: "Strength A", key1 if k1o not in (None, 1, 6) else (Ld + 4) % 7: "Strength B"} if c["strength"] and mode != "race" and (wtr is None or wtr > 2) else {}
     if strength and wtr is not None and wtr <= min(L["specific_weeks"], 10):
         strength = {(Ld + 1) % 7: "Strength A"}      # one session a week in the last ten weeks keeps the gains at less cost
     days = []

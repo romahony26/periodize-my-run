@@ -753,10 +753,12 @@ two or a missed log from a missed day. [P]
     hours is a warning sign. Body weight is not shown, though a real fall is still raised as a health warning. Every number here is
     this project's choice, set on the cautious side. [P]
 
-129. **A club session is a hard day the plan works around.** [P] The plan cannot see what a coach will set, so it counts every club day
-    as hard and takes it off the sessions it would have set itself: hard days stay apart, and the week holds no more hard running than
-    it would without the club. The distance is the middle of what was run on that weekday in the last six weeks. The session is not
-    moved, scored against a target or sent to the watch.
+129. **A club day holds one hard session: the club's, or the plan's if the runner does not go.** [P] The plan cannot see what a coach will
+    set, so it puts the hard sessions it would have set anyway on the club days, and the runner does one or the other. Hard days stay
+    apart, and the week is planned to hold no more hard running than it would without the club. A club day beyond that number, and every
+    one in an easier week, has an easy run as its alternative, about as long as the middle of what was run on that weekday in the last
+    six weeks. The alternative is sent to the watch. It is never moved to another day, and a run that does not match it is taken to be
+    the club's and is not scored.
 
 ## Known gaps: where Periodize My Run does not yet follow the evidence
 

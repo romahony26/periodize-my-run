@@ -84,10 +84,18 @@ def load(z):
     return sum(w * s / 60 for w, s in zip(WEIGHTS, z, strict=True))
 
 
+CLUB_MATCH = 65       # a club day's run scoring this or more was the plan's own session [C]
 EXTRA_EASY = 0.5      # how much easy minutes beyond the plan count, against minutes missing or run too hard [C]
 
 
 def score(p, runs, tp, L):
+    """Execution score for one planned day, or None. On a club day a run that is not the planned session is taken to be the club's, which
+    the plan has no steps for, so it is not marked down; nor is a club day with no run recorded."""
+    s = _score(p, runs, tp, L)
+    return None if s and engine.is_club(p) and (not runs or s["score"] < CLUB_MATCH) else s
+
+
+def _score(p, runs, tp, L):
     """Execution score for one planned day. `runs` are that day's runs (from assess.load_runs)."""
     steps = json.loads(p["steps"]) if p["steps"] else None
     if not steps or p["type"] == "Rest" or not tp:

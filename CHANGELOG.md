@@ -3,6 +3,13 @@
 Every version of Periodize, newest first. Each entry says what was added, changed, removed or fixed.
 The app's Change log page is drawn from this file.
 
+## 2.10.5-beta.21 - 2027-01-01
+### Changed
+- A club day now has a session of its own to do if you do not go to club: do the club's session or the plan's, never both. The plan puts its hard session on a club day instead of leaving the day blank, and sends it to the watch. A second club day under 18, and club days in an easier week, have an easy run as the alternative. A run that does not match the planned session is taken to be the club's and is not scored.
+
+### Fixed
+- Under 18, "Aerobic runs by heart rate" could be switched on and saved, then showed Off again with no reason given. It is a hard session and is held off until 18. The switch is now locked, says why, and points to the setting for easy runs by heart rate. The aerobic test, extra volume and easy day length are locked in the same way, and saving the page no longer overwrites what was chosen for them.
+
 ## 2.10.5-beta.20 - 2026-12-31
 ### Added
 - While the first plan is being built, the page shows which of five steps it is on, a bar for how far through the step it is, about how many minutes are left, and how long ago it last made progress. After five minutes without progress it says so and what to do.
