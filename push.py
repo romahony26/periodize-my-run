@@ -165,9 +165,11 @@ def workout(day, tp, c, slow=0.0):
     if c["easy_target"] == "hr" and easy_hr(c) and any(s[0] == "d" and s[2] == "easy" for s in src):
         lo, hi = easy_hr(c)
         text += f" Easy running: the watch alerts if heart rate leaves {lo}-{hi} bpm. Slow down when it climbs."
+    if day.get("type") in ("Key", "Long"):       # not for easy days: their purpose never changes, and it would send every one of them again
+        text += " Purpose: " + engine.purpose({"type": day["type"], "label": day["label"]})
     if day.get("note"):
         text += " " + day["note"]
-    return {"workoutName": f"{PREFIX}{day['label']} {engine.dist(day['miles'], c['units'])}"[:60], "description": text[:1000], "sportType": RUNNING,
+    return {"workoutName": f"{PREFIX}{engine.title(day, c['units'])}"[:60], "description": text[:1000], "sportType": RUNNING,
             "estimatedDurationInSecs": int(secs), "workoutSegments": [{"segmentOrder": 1, "sportType": RUNNING, "workoutSteps": steps}]}
 
 

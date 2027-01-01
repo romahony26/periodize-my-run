@@ -21,6 +21,7 @@ import profile
 import push
 import rawsync
 import results
+import runnotes
 import trends
 import respond
 import updates
@@ -359,6 +360,9 @@ def _weather_safety(adj, plan, today, level, c):
     return {"slow": 0.0, "level": level, "reasons": [reason], "easy": True, "weather": True, "advice": advice}
 
 
+RUN_DONE = 0.6        # this share of the planned miles run means today's session is behind you [C]
+
+
 def adjust():
     """Today's readiness, and today's pace adjustment."""
     c = db.cfg()
@@ -441,7 +445,9 @@ def adjust():
                                                f"paces eased {h['wind_pct']:g}% for the wind on a loop route"]
             adj["wind"] = h["wind_pct"]
         adj = _weather_safety(adj, row[0], today, r["level"], c)
-        db.run("UPDATE plan SET adjust=? WHERE date=?", (json.dumps(adj) if adj else None, today.isoformat()))
+        ran = db.rows("SELECT SUM(dist_m) AS m FROM activities WHERE sport='running' AND date=?", (today.isoformat(),))[0]["m"] or 0
+        if not (row[0]["miles"] and ran >= RUN_DONE * row[0]["miles"] * assess.MI):      # once it is run, the day keeps the paces it was run to
+            db.run("UPDATE plan SET adjust=? WHERE date=?", (json.dumps(adj) if adj else None, today.isoformat()))
     if r["level"] == "unknown" and not watch.has_recovery_data():
         r["reasons"] = [f"{watch.NAMES[watch.name()]} gives no sleep or heart-rate variability, so sessions are not adjusted day by day."]
         db.put("readiness", r)
@@ -604,6 +610,8 @@ def _job(kind):
             _progress("Sending workouts to Garmin")
             sent, removed, same = push.sync_calendar(db.cfg(), progress=_progress)
             msg = f"{sent} workouts sent, {same} unchanged"
+        if kind == "daily" and watch.can_push():
+            runnotes.sync(db.cfg())
         if kind in ("setup", "daily", "replan"):
             try:                       # keep the weekly fitness history for the trend charts up to date, so the page never waits for it
                 _c, _p, _r, _L = context()

@@ -108,7 +108,7 @@ class Cookies(SecureCookieSessionInterface):
 
 app.session_interface = Cookies()
 app.config.update(SESSION_COOKIE_SAMESITE="Strict", SESSION_COOKIE_HTTPONLY=True)
-SETTINGS = ["units", "long_day", "run_days", "strength", "run_time", "push_enabled", "push_days", "easy_target", "daily_adjust", "readiness_response",
+SETTINGS = ["units", "long_day", "run_days", "strength", "run_time", "push_enabled", "name_runs", "push_days", "easy_target", "daily_adjust", "readiness_response",
             "hrmax", "peak_miles_override", "weekly_increase", "volume_boost", "detail_weeks", "blocked_days", "maybe_days", "club_days", "notify_url", "weeks_ahead",
             "aero_test", "aero_test_weeks", "aero_runs", "aero_format", "forecast_completion", "week_start", "apply_learned", "easy_run_miles", "routine_weeks"]
 
@@ -124,7 +124,7 @@ def _is_int(v, lo, hi):
 # What each setting may hold. A value that fails its check is refused, so nothing malformed can be stored and break the planner later.
 VALID = {
     "units": lambda v: v in ("mi", "km"), "long_day": lambda v: _is_int(v, 0, 6), "run_days": lambda v: _is_int(v, 3, 6), "week_start": lambda v: _is_int(v, 0, 6),
-    "strength": lambda v: isinstance(v, bool), "push_enabled": lambda v: isinstance(v, bool), "daily_adjust": lambda v: isinstance(v, bool), "readiness_response": lambda v: _is_int(v, 0, 100),
+    "strength": lambda v: isinstance(v, bool), "push_enabled": lambda v: isinstance(v, bool), "name_runs": lambda v: isinstance(v, bool), "daily_adjust": lambda v: isinstance(v, bool), "readiness_response": lambda v: _is_int(v, 0, 100),
     "aero_test": lambda v: isinstance(v, bool), "aero_runs": lambda v: isinstance(v, bool), "apply_learned": lambda v: isinstance(v, bool),
     "run_time": lambda v: isinstance(v, str) and bool(re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", v)), "push_days": lambda v: v in (7, 14, 21) and not isinstance(v, bool),
     "easy_target": lambda v: v in ("none", "pace", "hr"), "aero_format": lambda v: v in ("short", "original"), "aero_test_weeks": lambda v: _is_int(v, 4, 8),
@@ -1819,6 +1819,7 @@ def about():
         ("Your watch", [
             f"Status: {yn(c['push_enabled'])}. The next {c['push_days']} days are kept on your Garmin calendar as structured workouts with pace targets on the fast parts" + (", judged on your average pace for the lap, not your pace at that instant." if push.lap_pace() else "."),
             f"Easy and steady runs: {'pace range alerts' if c['easy_target'] == 'pace' else 'heart rate alerts' if c['easy_target'] == 'hr' else 'no pace alerts'}.",
+            f"Naming finished runs: {'not used under 18' if youth.limits(c) else yn(c['name_runs'])}. A run that followed one of this app's workouts is named after its session on Garmin, and its notes say what it was for, the target and your repeats. A name or note you wrote is never changed. Anyone who can see the run can read them; nothing about sleep or health is included.",
             "A day is re-sent only when it changes: a replan, a move, or today's pace adjustment. Only workouts made by this app (names starting PZ) are ever deleted.",
             "Every hour, at a random time past the hour, the app syncs again: it reads new runs, updates the plan, and puts back any workout missing from your Garmin calendar, such as one deleted in Garmin Connect.",
         ]),

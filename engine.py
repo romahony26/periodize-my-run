@@ -193,6 +193,20 @@ ROUTINE_SHORT = 2       # a week with this many fewer runs than the athlete's us
 ROUTINE_RUN_SHARE = 1.5 # in a routine week the longest run is at most this many times the other runs
 
 
+def title(day, units="mi", sep=" "):
+    """A session's name for Garmin: "Threshold 5 x 3 min", "Long run 10.5 mi, last 2.5 mi steady", "Easy 7 mi"."""
+    label, steps = day["label"], day.get("steps") or []
+    if is_club(day) or day.get("type") == "Race" or not any(s[0] in ("r", "rd", "h") or (s[0] == "d" and s[2] not in ("easy", None)) for s in steps):
+        return f"{label} {dist(day['miles'], units)}"
+    heart = short(day, units).replace("\u00d7", "x").replace("\u2013", "-")
+    if heart.startswith("last "):
+        return f"{label} {dist(day['miles'], units)}, {heart}"
+    for z, w in (("threshold", " threshold"), ("marathon pace", " at MP"), ("half marathon pace", " at HMP")):
+        if label.lower() == z:
+            heart = heart.removesuffix(w)            # the label already says it
+    return f"{label}{sep}{heart}"
+
+
 def routine_lapse(st, c):
     """Has running become irregular? Two of the last three weeks with at least two fewer runs than the days the athlete runs, not
     explained by time away, illness or injury. Then the plan rebuilds the habit first: easy runs on every running day, no sessions,

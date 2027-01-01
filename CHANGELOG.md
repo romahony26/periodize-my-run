@@ -3,6 +3,14 @@
 Every version of Periodize, newest first. Each entry says what was added, changed, removed or fixed.
 The app's Change log page is drawn from this file.
 
+## 2.10.5-beta.24 - 2027-01-01
+### Added
+- Finished runs are named on Garmin after their session ("Threshold: 5 x 3 min" in place of "County Cork Run"), and their notes say what the session was, what it is for, the target pace, and the pace of each repeat. Only runs that followed one of this app's workouts are changed, and never a name or note you wrote. Nothing about sleep or health goes in the notes, because anyone who can see the run can read them. Switch it off in Settings (Name my finished runs on Garmin). It is not used under 18.
+- Workouts on the watch say what the session is ("PZ Threshold 5 x 3 min", not "PZ Threshold 6.5 mi"), and the notes of sessions and long runs say what they are for.
+
+### Fixed
+- Once today's session has been run, its paces are no longer changed by a later forecast, and it is not sent to the watch again.
+
 ## 2.10.5-beta.23 - 2027-01-01
 ### Changed
 - Today's paces are eased for the wind and heat at the hour it is now, not at the hour you usually run. Each hourly sync looks again until you have run, so a calm midday is not eased for a windy evening, and the easing comes in if the wind is forecast to pick up later. The workout is sent again only when the easing changes by 1% or more. Safety warnings still use your usual hour.
