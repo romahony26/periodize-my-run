@@ -1817,7 +1817,7 @@ def about():
             "You do not have to set this to be looked after. For two weeks after any sickness you record, a poor recovery sign on the morning of a long run or a session (a short night, a heart rate or HRV off your normal, or a resting heart rate 4 or more above it) eases that day by itself and says why.",
         ]),
         ("Your watch", [
-            f"Status: {yn(c['push_enabled'])}. The next {c['push_days']} days are kept on your Garmin calendar as structured workouts with pace targets on the fast parts.",
+            f"Status: {yn(c['push_enabled'])}. The next {c['push_days']} days are kept on your Garmin calendar as structured workouts with pace targets on the fast parts" + (", judged on your average pace for the lap, not your pace at that instant." if push.lap_pace() else "."),
             f"Easy and steady runs: {'pace range alerts' if c['easy_target'] == 'pace' else 'heart rate alerts' if c['easy_target'] == 'hr' else 'no pace alerts'}.",
             "A day is re-sent only when it changes: a replan, a move, or today's pace adjustment. Only workouts made by this app (names starting PZ) are ever deleted.",
             "Every hour, at a random time past the hour, the app syncs again: it reads new runs, updates the plan, and puts back any workout missing from your Garmin calendar, such as one deleted in Garmin Connect.",

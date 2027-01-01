@@ -21,6 +21,7 @@ RUNNING = {"sportTypeId": 1, "sportTypeKey": "running", "displayOrder": 1}
 STEP = {"warmup": 1, "cooldown": 2, "interval": 3, "recovery": 4}
 NO_TARGET = {"workoutTargetTypeId": 1, "workoutTargetTypeKey": "no.target", "displayOrder": 1}
 PACE = {"workoutTargetTypeId": 6, "workoutTargetTypeKey": "pace.zone", "displayOrder": 6}
+LAP_PACE = {"workoutTargetTypeId": 13, "workoutTargetTypeKey": "speed.lap", "displayOrder": 13}
 HEART = {"workoutTargetTypeId": 4, "workoutTargetTypeKey": "heart.rate.zone", "displayOrder": 4}
 
 
@@ -42,11 +43,63 @@ def _target(zone, tp, c, slow):
     return lo, hi
 
 
-def _step(order, kind, cond, value, target):
+LAP_SCALE = 10           # Garmin stores a lap pace target ten times larger than it is sent (found by reading the watch file back, January 2027)
+DEVICE_CHECK_S = 86400
+
+
+def lap_pace():
+    """Is the pace of a fast part judged on the lap so far (steady) and not on the pace at that instant (which jumps about)?"""
+    return bool((db.get("lap_pace") or {}).get("on"))
+
+
+def _check_lap_pace():
+    """Once a day, see whether every running watch on the account takes the newer workout steps. An older one may not understand a lap
+    pace target, and a workout goes to all of them, so one older watch keeps the ordinary pace target. If Garmin cannot be read the last answer stands."""
+    was = db.get("lap_pace") or {}
+    if was.get("refused") or time.time() - was.get("at", 0) < DEVICE_CHECK_S:
+        return
+    try:
+        devices = garmin.call("read watches", garmin.client().get_devices)
+    except garmin.GaveUp:
+        raise
+    except Exception as e:
+        log.warning("Could not read which watches are on the account (%s)", type(e).__name__)
+        return
+    if not isinstance(devices, list):
+        return
+    watches = [d for d in devices if isinstance(d, dict) and d.get("runningWorkoutCapable", d.get("workoutCapable"))]
+    db.put("lap_pace", {"on": bool(watches) and all(d.get("enhancedWorkoutStepCapable") for d in watches), "at": time.time()})
+
+
+def _leaves(w):
+    """Every step of a workout in order, those inside repeats included."""
+    return [x for seg in w.get("workoutSegments") or [] for s in seg.get("workoutSteps") or [] for x in (s.get("workoutSteps") or [s])]
+
+
+def _is_lap(s):
+    return (s.get("targetType") or {}).get("workoutTargetTypeKey") == "speed.lap"
+
+
+def _as_sent(w):
+    """The workout as Garmin's upload wants it: lap pace targets scaled down. The plan's own copy always holds true metres a second."""
+    w = json.loads(json.dumps(w))
+    for s in _leaves(w):
+        if _is_lap(s):
+            s["targetValueOne"], s["targetValueTwo"] = round(s["targetValueOne"] / LAP_SCALE, 4), round(s["targetValueTwo"] / LAP_SCALE, 4)
+    return w
+
+
+def _lap_pace_wrong(w, back):
+    """Did Garmin store a lap pace target that is not the one meant? True if its scaling ever changes, which would put a wild pace on the watch."""
+    want, got = [s for s in _leaves(w) if _is_lap(s)], [s for s in _leaves(back) if _is_lap(s)]
+    return bool(got) and any(abs((g.get("targetValueOne") or 0) - s["targetValueOne"]) > 0.05 for s, g in zip(want, got, strict=False))
+
+
+def _step(order, kind, cond, value, target, lap=False):
     cid = 2 if cond == "time" else 3
     s = {"type": "ExecutableStepDTO", "stepOrder": order, "stepType": {"stepTypeId": STEP[kind], "stepTypeKey": kind, "displayOrder": STEP[kind]},
          "endCondition": {"conditionTypeId": cid, "conditionTypeKey": cond, "displayOrder": cid, "displayable": True},
-         "endConditionValue": round(float(value), 1), "targetType": (HEART if len(target) == 3 else PACE) if target else NO_TARGET}
+         "endConditionValue": round(float(value), 1), "targetType": (HEART if len(target) == 3 else LAP_PACE if lap else PACE) if target else NO_TARGET}
     if target:
         s["targetValueOne"], s["targetValueTwo"] = round(target[0], 3), round(target[1], 3)
     return s
@@ -63,7 +116,7 @@ def workout(day, tp, c, slow=0.0):
     src = day.get("steps")
     if not src:
         return None
-    steps, order, secs = [], 0, 0.0
+    steps, order, secs, lap = [], 0, 0.0, lap_pace()
     if c["easy_target"] == "hr" and not all(s[0] == "d" and s[2] == "easy" for s in src):
         c = {**c, "easy_target": "pace"}                    # the heart rate alert is for easy runs only; a session is run by pace, easy parts included
     easy_v = tp * sum(ZONES["easy"]) / 2
@@ -73,11 +126,11 @@ def workout(day, tp, c, slow=0.0):
             _, miles, zone = st
             edge = len(src) > 1 and zone == "easy"
             kind = ("warmup" if i == 0 else "cooldown" if i == len(src) - 1 else "recovery") if edge else "interval"
-            steps.append(_step(order, kind, "distance", miles * MI, _target(zone, tp, c, slow)))
+            steps.append(_step(order, kind, "distance", miles * MI, _target(zone, tp, c, slow), lap and zone not in ("easy", "steady")))
             secs += miles * MI / (tp * sum(ZONES[zone]) / 2 if zone else easy_v)
         elif st[0] == "r":
             _, n, work, zone, rec = st
-            steps.append(_repeat(order, n, [_step(order + 1, "interval", "time", work, _target(zone, tp, c, slow)),
+            steps.append(_repeat(order, n, [_step(order + 1, "interval", "time", work, _target(zone, tp, c, slow), lap),
                                             _step(order + 2, "recovery", "time", rec, None)]))
             order += 2
             secs += n * (work + rec)
@@ -102,7 +155,7 @@ def workout(day, tp, c, slow=0.0):
             secs += st[1]
         elif st[0] == "rd":
             _, n, work_m, zone, rec_m = st
-            steps.append(_repeat(order, n, [_step(order + 1, "interval", "distance", work_m, _target(zone, tp, c, slow)),
+            steps.append(_repeat(order, n, [_step(order + 1, "interval", "distance", work_m, _target(zone, tp, c, slow), lap),
                                             _step(order + 2, "recovery", "distance", rec_m, None)]))
             order += 2
             secs += n * (work_m / (tp * ZONES[zone][0]) + rec_m / easy_v)
@@ -209,10 +262,15 @@ def _upsert(date, w, old_id, old_hash, id_col, hash_col, dry_run, counts):
     if not w:
         return
     try:
-        wid = (garmin.call(f"upload {w['workoutName']}", g.upload_workout, w) or {}).get("workoutId")
+        back = garmin.call(f"upload {w['workoutName']}", g.upload_workout, _as_sent(w)) or {}
+        wid = back.get("workoutId")
         if not wid:
             raise RuntimeError("no workoutId returned")
         db.run(f"UPDATE plan SET {id_col}=? WHERE date=?", (str(wid), date))   # recorded before scheduling so it is never orphaned  # nosec B608
+        if _lap_pace_wrong(w, back):        # never put it on the calendar; the next sync replaces it with an ordinary pace target
+            db.put("lap_pace", {"on": False, "refused": True, "at": time.time()})
+            log.error("%s: Garmin changed the lap pace targets; going back to ordinary pace targets", date)
+            return
         garmin.call(f"schedule {wid} on {date}", g.schedule_workout, wid, date)
         db.run(f"UPDATE plan SET {hash_col}=? WHERE date=?", (h, date))  # nosec B608
         counts[0] += 1
@@ -391,6 +449,7 @@ def sync_calendar(c, dry_run=False, progress=lambda m: None):
             log.warning("Garmin calendar: another push is running; this one is skipped so no workout is sent twice")
             return (0, 0, 0)
         sweep_strays()
+        _check_lap_pace()
         out = _sync_calendar(c, False, progress)
         sweep_strays()
         return out

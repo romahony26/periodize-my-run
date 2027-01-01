@@ -3,6 +3,10 @@
 Every version of Periodize, newest first. Each entry says what was added, changed, removed or fixed.
 The app's Change log page is drawn from this file.
 
+## 2.10.5-beta.22 - 2027-01-01
+### Changed
+- The fast parts of a session (intervals, tempo, race pace) now use lap pace on the watch: the target is checked against your average pace for that repeat, not your pace at that instant, which jumps about. Coming sessions are sent again once. Easy running is unchanged. If any watch on the Garmin account is an older one that may not understand lap pace, ordinary pace targets are kept.
+
 ## 2.10.5-beta.21 - 2027-01-01
 ### Changed
 - A club day now has a session of its own to do if you do not go to club: do the club's session or the plan's, never both. The plan puts its hard session on a club day instead of leaving the day blank, and sends it to the watch. A second club day under 18, and club days in an easier week, have an easy run as the alternative. A run that does not match the planned session is taken to be the club's and is not scored.

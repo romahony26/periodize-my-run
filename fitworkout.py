@@ -36,7 +36,7 @@ def _flat(steps, out=None):
         dur, dv = (0, int(val * 1000)) if key == "time" else (1, int(val * 100)) if key == "distance" else (5, 0)   # 5 = open (lap button)
         tgt = (s.get("targetType") or {}).get("workoutTargetTypeKey")
         tt, lo, hi = 2, 0, 0                                      # 2 = open: no target
-        if tgt == "pace.zone":
+        if tgt in ("pace.zone", "speed.lap"):                     # plain speed for both: other makes may not know a lap pace target
             tt, lo, hi = 0, int(s["targetValueOne"] * 1000), int(s["targetValueTwo"] * 1000)    # speed, in thousandths of a metre a second
         elif tgt == "heart.rate.zone":
             tt, lo, hi = 1, int(s["targetValueOne"]) + 100, int(s["targetValueTwo"]) + 100       # heart rate, with FIT's offset of 100
